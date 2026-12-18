@@ -1,0 +1,1926 @@
+/* ============================================================================
+ * FxFine Replay — Dedicated PC / Laptop Desktop Web Terminal Stylesheet
+ * 4K Obsidian & Liquid-Glass Shell (Zero text outlines, zero cartoon borders,
+ * tabular monospace numerals, hardware-composited instant transitions)
+ * ============================================================================ */
+
+:root.desktop-web {
+  --desk-topbar-h: 52px;
+  --desk-rail-w: 56px;
+  --desk-right-w: 344px;
+  --desk-bottom-h: 244px;
+
+  --desk-bg: #07090E;
+  --desk-surface: #0B0F17;
+  --desk-surface-2: #0F1521;
+  --desk-surface-3: #141C2B;
+  --desk-glass: rgba(11, 15, 23, 0.88);
+  --desk-glass-strong: rgba(13, 18, 28, 0.96);
+  --desk-border: rgba(255, 255, 255, 0.075);
+  --desk-border-strong: rgba(255, 255, 255, 0.14);
+  --desk-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+  --desk-text: #E5E9F2;
+  --desk-text-bright: #F8FAFC;
+  --desk-text-muted: #8B95A7;
+  --desk-text-dim: #647084;
+
+  --desk-accent: #3B82F6;
+  --desk-accent-soft: rgba(59, 130, 246, 0.14);
+  --desk-accent-border: rgba(59, 130, 246, 0.36);
+
+  --desk-buy: #10B981;
+  --desk-buy-hover: #059669;
+  --desk-buy-soft: rgba(16, 185, 129, 0.14);
+  --desk-sell: #EF4444;
+  --desk-sell-hover: #DC2626;
+  --desk-sell-soft: rgba(239, 68, 68, 0.14);
+
+  --desk-amber: #F59E0B;
+  --desk-amber-soft: rgba(245, 158, 11, 0.14);
+  --desk-sky: #38BDF8;
+  --desk-sky-soft: rgba(56, 189, 248, 0.14);
+
+  --desk-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.62), 0 2px 10px rgba(0, 0, 0, 0.35);
+  --desk-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --desk-radius: 10px;
+  --desk-radius-sm: 7px;
+  --desk-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --desk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root.desktop-web.light-theme {
+  --desk-bg: #EEF2F7;
+  --desk-surface: #FFFFFF;
+  --desk-surface-2: #F6F8FB;
+  --desk-surface-3: #EBF0F6;
+  --desk-glass: rgba(255, 255, 255, 0.90);
+  --desk-glass-strong: rgba(255, 255, 255, 0.98);
+  --desk-border: rgba(15, 23, 42, 0.09);
+  --desk-border-strong: rgba(15, 23, 42, 0.17);
+  --desk-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+  --desk-text: #1E293B;
+  --desk-text-bright: #0F172A;
+  --desk-text-muted: #5B677A;
+  --desk-text-dim: #7C8798;
+
+  --desk-accent: #2563EB;
+  --desk-accent-soft: rgba(37, 99, 235, 0.10);
+  --desk-accent-border: rgba(37, 99, 235, 0.30);
+
+  --desk-shadow-lg: 0 20px 56px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --desk-shadow-md: 0 10px 26px rgba(15, 23, 42, 0.12);
+}
+
+html.desktop-web,
+html.desktop-web body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--desk-bg);
+  color: var(--desk-text);
+  font-family: var(--desk-font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Remove any text outlines / comic shadows across desktop chrome */
+html.desktop-web .desk-topbar,
+html.desktop-web .desk-left-rail,
+html.desktop-web .desk-right-dock,
+html.desktop-web .desk-bottom-dock,
+html.desktop-web .tv-drawer,
+html.desktop-web .st-modal-card {
+  text-shadow: none;
+}
+
+/* Crisp custom scrollbars */
+html.desktop-web ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html.desktop-web ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html.desktop-web ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+html.desktop-web ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.38);
+}
+
+/* Tabular numerals helper */
+.desk-num,
+html.desktop-web .tv-acc-val,
+html.desktop-web .tv-ohlcv-val,
+html.desktop-web .tv-mt5-btn-px,
+html.desktop-web .tv-mt5-lot-input,
+html.desktop-web .tv-mt5-sltp-input,
+html.desktop-web .tv-mt5-preview-readout,
+html.desktop-web .desk-rpl-counter,
+html.desktop-web .desk-table td.num,
+html.desktop-web .desk-kpi-val,
+html.desktop-web .desk-pos-pnl,
+html.desktop-web .adm-overview-num {
+  font-family: var(--desk-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== 5-ZONE DESKTOP GRID SHELL ==================== */
+html.desktop-web #appRoot.desk-shell-ready {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: var(--desk-rail-w) minmax(300px, 1fr) var(--desk-right-w);
+  grid-template-rows: var(--desk-topbar-h) minmax(180px, 1fr) var(--desk-bottom-h);
+  grid-template-areas:
+    "topbar topbar topbar"
+    "rail   chart  right"
+    "rail   bottom right";
+  background: var(--desk-bg);
+  overflow: hidden;
+}
+
+html.desktop-web #appRoot.desk-shell-ready.desk-right-collapsed {
+  grid-template-columns: var(--desk-rail-w) minmax(300px, 1fr) 0px;
+}
+
+html.desktop-web #appRoot.desk-shell-ready.desk-bottom-collapsed {
+  grid-template-rows: var(--desk-topbar-h) minmax(180px, 1fr) 36px;
+}
+
+html.desktop-web #appRoot.desk-shell-ready.desk-resizing,
+html.desktop-web #appRoot.desk-shell-ready.desk-resizing * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* Keep top bar accessible before CSV upload so owner/user can reach Settings, Users Managed, Premium, Upload */
+html.desktop-web #appRoot.desk-shell-ready.pre-csv {
+  grid-template-columns: 0px 1fr 0px !important;
+  grid-template-rows: var(--desk-topbar-h) 1fr 0px !important;
+  grid-template-areas:
+    "topbar topbar topbar"
+    "chart  chart  chart"
+    "bottom bottom bottom" !important;
+  background: #07090E !important;
+}
+html.desktop-web #appRoot.desk-shell-ready.pre-csv .desk-left-rail,
+html.desktop-web #appRoot.desk-shell-ready.pre-csv .desk-right-dock,
+html.desktop-web #appRoot.desk-shell-ready.pre-csv .desk-bottom-dock,
+html.desktop-web #appRoot.desk-shell-ready.pre-csv .desk-topbar-chart-only {
+  display: none !important;
+}
+html.desktop-web #appRoot.desk-shell-ready.pre-csv .desk-topbar {
+  display: grid !important;
+  background: rgba(7, 9, 14, 0.88) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Auth lock hides shell chrome behind intro/auth modal */
+html.desktop-web #appRoot.desk-shell-ready.auth-locked .desk-topbar,
+html.desktop-web #appRoot.desk-shell-ready.auth-locked .desk-left-rail,
+html.desktop-web #appRoot.desk-shell-ready.auth-locked .desk-right-dock,
+html.desktop-web #appRoot.desk-shell-ready.auth-locked .desk-bottom-dock,
+html.desktop-web #appRoot.desk-shell-ready.auth-locked #chartViewport {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Hide legacy mobile header shell and mobile floating menus */
+html.desktop-web #appRoot.desk-shell-ready #appHeader,
+html.desktop-web #appRoot.desk-shell-ready #quickMenuWrap,
+html.desktop-web #appRoot.desk-shell-ready #replayDock,
+html.desktop-web #appRoot.desk-shell-ready #headerTfBtn,
+html.desktop-web #appRoot.desk-shell-ready #mt5QuickTradeBtn,
+html.desktop-web #appRoot.desk-shell-ready #fabCrosshairBtn {
+  display: none !important;
+}
+
+/* ==================== 1. TOP CONTROL BAR ==================== */
+.desk-topbar {
+  grid-area: topbar;
+  height: var(--desk-topbar-h);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--desk-glass-strong);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-bottom: 1px solid var(--desk-border);
+  box-shadow: var(--desk-inset);
+  z-index: 40;
+  min-width: 0;
+}
+
+.desk-tb-left,
+.desk-tb-center,
+.desk-tb-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.desk-tb-center {
+  justify-content: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.desk-tb-center::-webkit-scrollbar {
+  display: none;
+}
+
+.desk-tb-right {
+  justify-content: flex-end;
+}
+
+.desk-tb-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--desk-border);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+/* Brand block */
+.desk-brand-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.desk-brand-wrap:hover {
+  background: var(--desk-surface-2);
+  border-color: var(--desk-border);
+}
+
+html.desktop-web .desk-brand-wrap #headerLogoBtn {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html.desktop-web .desk-brand-wrap #headerLogoBtn img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.desk-brand-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--desk-text-bright);
+  white-space: nowrap;
+}
+
+.desk-platform-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--desk-sky);
+  background: var(--desk-sky-soft);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.desk-platform-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10B981;
+}
+.desk-platform-pill.offline .desk-platform-dot {
+  background: #EF4444;
+}
+.desk-platform-pill.local-only .desk-platform-dot {
+  background: #F59E0B;
+}
+
+/* Re-styled moved symbol & upload buttons */
+html.desktop-web .desk-tb-left #symbolInfoBtn {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  background: var(--desk-surface-2) !important;
+  border: 1px solid var(--desk-border) !important;
+  box-shadow: none !important;
+  color: var(--desk-text-bright) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  transition: background 0.12s ease, border-color 0.12s ease !important;
+}
+html.desktop-web .desk-tb-left #symbolInfoBtn:hover {
+  background: var(--desk-surface-3) !important;
+  border-color: var(--desk-border-strong) !important;
+}
+
+html.desktop-web .desk-tb-left #headerUploadBtn {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  background: var(--desk-accent-soft) !important;
+  border: 1px solid var(--desk-accent-border) !important;
+  box-shadow: none !important;
+  color: var(--desk-text-bright) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+html.desktop-web .desk-tb-left #headerUploadBtn:hover {
+  background: var(--desk-accent) !important;
+  border-color: var(--desk-accent) !important;
+  color: #FFFFFF !important;
+}
+
+/* Generic desktop topbar button */
+.desk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.desk-btn:hover:not(:disabled) {
+  background: var(--desk-surface-2);
+  border-color: var(--desk-border);
+  color: var(--desk-text-bright);
+}
+.desk-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.desk-btn.icon-only {
+  width: 32px;
+  padding: 0;
+}
+.desk-btn.subtle {
+  background: var(--desk-surface-2);
+  border-color: var(--desk-border);
+  color: var(--desk-text);
+}
+.desk-btn.subtle:hover:not(:disabled) {
+  background: var(--desk-surface-3);
+  border-color: var(--desk-border-strong);
+  color: var(--desk-text-bright);
+}
+.desk-btn.active {
+  background: var(--desk-accent-soft);
+  border-color: var(--desk-accent-border);
+  color: #60A5FA;
+}
+:root.desktop-web.light-theme .desk-btn.active {
+  color: #2563EB;
+}
+.desk-btn.primary {
+  background: var(--desk-accent);
+  border-color: var(--desk-accent);
+  color: #FFFFFF;
+}
+.desk-btn.primary:hover:not(:disabled) {
+  background: #2563EB;
+  border-color: #2563EB;
+}
+.desk-btn.danger-soft {
+  background: var(--desk-sell-soft);
+  border-color: rgba(239, 68, 68, 0.32);
+  color: #FCA5A5;
+}
+.desk-btn.danger-soft:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.24);
+  color: #FFFFFF;
+}
+:root.desktop-web.light-theme .desk-btn.danger-soft {
+  color: #B91C1C;
+}
+
+/* Static Premium button (zero offer animation) */
+.desk-btn.premium {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.34);
+  color: #FBBF24;
+  animation: none !important;
+}
+.desk-btn.premium:hover {
+  background: rgba(245, 158, 11, 0.20);
+  border-color: rgba(245, 158, 11, 0.52);
+  color: #FDE68A;
+}
+:root.desktop-web.light-theme .desk-btn.premium {
+  color: #B45309;
+  background: rgba(245, 158, 11, 0.14);
+}
+.desk-btn.premium.is-active-pro {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.34);
+  color: #34D399;
+}
+:root.desktop-web.light-theme .desk-btn.premium.is-active-pro {
+  color: #047857;
+}
+
+/* Account chip */
+.desk-account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  border-radius: 999px;
+  background: var(--desk-surface-2);
+  border: 1px solid var(--desk-border);
+  color: var(--desk-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 170px;
+  flex-shrink: 0;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.desk-account-btn:hover {
+  background: var(--desk-surface-3);
+  border-color: var(--desk-border-strong);
+}
+.desk-account-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563EB, #0EA5E9);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.desk-account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Inline Timeframe Capsule inside Top Bar */
+html.desktop-web .desk-tf-host #tfCapsuleMenu {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  background: var(--desk-surface-2) !important;
+  border: 1px solid var(--desk-border) !important;
+  border-radius: 8px !important;
+  padding: 2px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  max-width: none !important;
+  width: auto !important;
+}
+html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  flex-wrap: nowrap !important;
+}
+html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-pill {
+  height: 26px !important;
+  min-width: 30px !important;
+  padding: 0 7px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--desk-text-muted) !important;
+  font-family: var(--desk-font-mono) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: background 0.1s ease, color 0.1s ease !important;
+}
+html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-pill:hover:not(:disabled) {
+  background: var(--desk-surface-3) !important;
+  color: var(--desk-text-bright) !important;
+}
+html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-pill.active {
+  background: var(--desk-accent-soft) !important;
+  border-color: var(--desk-accent-border) !important;
+  color: #60A5FA !important;
+}
+:root.desktop-web.light-theme .desk-tf-host #tfCapsuleMenu .tv-tf-pill.active {
+  color: #2563EB !important;
+}
+html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-pill.disabled {
+  opacity: 0.28 !important;
+  cursor: not-allowed !important;
+}
+html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-pill.locked-higher {
+  opacity: 0.42 !important;
+  color: var(--desk-amber) !important;
+  position: relative !important;
+}
+html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-pill.locked-higher::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--desk-amber);
+  vertical-align: middle;
+}
+html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-meta {
+  font-family: var(--desk-font-mono) !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 10.5px !important;
+  color: var(--desk-text-dim) !important;
+  padding: 0 7px 0 6px !important;
+  border-left: 1px solid var(--desk-border) !important;
+  margin-left: 3px !important;
+  white-space: nowrap !important;
+}
+/* Float the open-trade higher-TF lock note cleanly beneath topbar without stretching height */
+html.desktop-web .desk-tf-host #tfOpenTradeLockNote {
+  position: fixed !important;
+  top: calc(var(--desk-topbar-h) + 6px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 38 !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  background: rgba(245, 158, 11, 0.14) !important;
+  border: 1px solid rgba(245, 158, 11, 0.36) !important;
+  color: #FCD34D !important;
+  backdrop-filter: blur(12px) !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+}
+:root.desktop-web.light-theme .desk-tf-host #tfOpenTradeLockNote {
+  background: rgba(254, 243, 199, 0.96) !important;
+  color: #92400E !important;
+}
+
+/* Replay Cluster inside Top Bar */
+.desk-replay-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--desk-surface-2);
+  border: 1px solid var(--desk-border);
+  flex-shrink: 0;
+}
+.desk-replay-cluster.active {
+  border-color: var(--desk-accent-border);
+  background: rgba(59, 130, 246, 0.08);
+}
+.desk-replay-cluster .desk-btn {
+  height: 26px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  padding: 0 8px;
+}
+.desk-replay-cluster .desk-btn.icon-only {
+  width: 26px;
+  padding: 0;
+}
+.desk-replay-cluster .desk-rpl-controls {
+  display: none;
+  align-items: center;
+  gap: 2px;
+}
+.desk-replay-cluster.active .desk-rpl-controls {
+  display: inline-flex;
+}
+.desk-rpl-counter {
+  font-size: 10.5px;
+  color: var(--desk-text-muted);
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.desk-btn.cut-confirm {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.44);
+  color: #34D399;
+}
+.desk-btn.cut-confirm:hover {
+  background: #10B981;
+  color: #06281E;
+}
+
+/* ==================== 2. LEFT DRAWING RAIL ==================== */
+.desk-left-rail {
+  grid-area: rail;
+  width: var(--desk-rail-w);
+  background: var(--desk-surface);
+  border-right: 1px solid var(--desk-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  gap: 3px;
+  overflow-y: auto;
+  overflow-x: visible;
+  z-index: 30;
+  scrollbar-width: none;
+}
+.desk-left-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.desk-rail-divider {
+  width: 26px;
+  height: 1px;
+  background: var(--desk-border);
+  margin: 4px 0;
+  flex-shrink: 0;
+}
+
+.desk-rail-btn {
+  position: relative;
+  width: 38px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--desk-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.11s ease, color 0.11s ease, border-color 0.11s ease;
+}
+.desk-rail-btn:hover {
+  background: var(--desk-surface-2);
+  color: var(--desk-text-bright);
+}
+.desk-rail-btn.active {
+  background: var(--desk-accent-soft);
+  border-color: var(--desk-accent-border);
+  color: #60A5FA;
+}
+:root.desktop-web.light-theme .desk-rail-btn.active {
+  color: #2563EB;
+}
+.desk-rail-btn.warn-active {
+  background: var(--desk-amber-soft);
+  border-color: rgba(245, 158, 11, 0.38);
+  color: #FBBF24;
+}
+.desk-rail-btn.danger:hover {
+  background: var(--desk-sell-soft);
+  color: #F87171;
+}
+
+/* Floating Tooltip rendered via JS portal so overflow never clips it */
+.desk-tooltip-portal {
+  position: fixed;
+  z-index: 200;
+  pointer-events: none;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(9, 13, 21, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #F8FAFC;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translate3d(-4px, -50%, 0);
+  transition: opacity 0.1s ease, transform 0.1s ease;
+}
+.desk-tooltip-portal.visible {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0);
+}
+.desk-tooltip-kbd {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #94A3B8;
+  font-family: var(--desk-font-mono);
+  font-size: 10px;
+}
+
+/* ==================== 3. CENTER CHART VIEWPORT ==================== */
+html.desktop-web #appRoot.desk-shell-ready #chartViewport {
+  grid-area: chart;
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background: var(--tv-bg, #07090E);
+}
+
+html.desktop-web #chartViewport #chartCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+html.desktop-web #chartViewport.desk-panning #chartCanvas {
+  cursor: grabbing;
+}
+
+html.desktop-web #chartViewport #ohlcvHud {
+  top: 10px !important;
+  left: 12px !important;
+  background: rgba(11, 15, 23, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--desk-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  pointer-events: none;
+}
+:root.desktop-web.light-theme #chartViewport #ohlcvHud {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+html.desktop-web #chartViewport #floatingControls {
+  right: 74px !important;
+  bottom: 34px !important;
+}
+
+html.desktop-web #chartViewport #activeToolBanner {
+  top: 10px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+html.desktop-web #chartViewport #selectionBar {
+  bottom: 36px !important;
+  left: 50% !important;
+}
+
+html.desktop-web #chartViewport #propFirmHudBar {
+  position: absolute !important;
+  top: 10px !important;
+  right: 74px !important;
+  left: auto !important;
+  z-index: 22 !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--desk-border-strong) !important;
+  background: var(--desk-glass-strong) !important;
+  backdrop-filter: blur(14px) !important;
+  max-width: min(560px, calc(100% - 280px)) !important;
+}
+
+/* Drag-and-drop CSV overlay */
+.desk-drop-overlay {
+  position: absolute;
+  inset: 12px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(59, 130, 246, 0.75);
+  background: rgba(7, 9, 14, 0.72);
+  backdrop-filter: blur(10px);
+  color: #F8FAFC;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+#chartViewport.desk-drop-active .desk-drop-overlay {
+  opacity: 1;
+}
+
+/* Launch empty state refinements on desktop */
+html.desktop-web #emptyState .tv-launch-stack {
+  padding: 28px 32px;
+  border-radius: 18px;
+  background: rgba(11, 15, 23, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: var(--desk-shadow-lg);
+}
+
+/* ==================== 4. RIGHT ORDER & RISK DOCK ==================== */
+.desk-right-dock {
+  grid-area: right;
+  position: relative;
+  width: var(--desk-right-w);
+  height: 100%;
+  background: var(--desk-surface);
+  border-left: 1px solid var(--desk-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 28;
+}
+html.desktop-web #appRoot.desk-right-collapsed .desk-right-dock {
+  display: none;
+}
+
+.desk-resize-handle-x {
+  position: absolute;
+  top: 0;
+  left: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 35;
+}
+.desk-resize-handle-x:hover,
+.desk-resize-handle-x.dragging {
+  background: rgba(59, 130, 246, 0.45);
+}
+
+.desk-dock-header {
+  height: 38px;
+  padding: 0 10px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--desk-border);
+  background: var(--desk-surface-2);
+  flex-shrink: 0;
+}
+.desk-dock-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--desk-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.desk-dock-badge {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--desk-surface-3);
+  border: 1px solid var(--desk-border);
+  color: var(--desk-text);
+  font-family: var(--desk-font-mono);
+}
+
+.desk-right-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Section cards inside right dock */
+.desk-card {
+  background: var(--desk-surface-2);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.desk-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.desk-card-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--desk-text-muted);
+}
+.desk-card-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--desk-text-dim);
+  font-family: var(--desk-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Relocated MT5 One-Click Strip styled as Desktop Order Ticket */
+html.desktop-web #deskOrderTicketHost #mt5OneClickStrip {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  position: static !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  max-height: none !important;
+  transform: none !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html.desktop-web #deskOrderTicketHost .tv-mt5-exec-row {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  grid-template-areas:
+    "sell buy"
+    "lot  lot" !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+html.desktop-web #deskOrderTicketHost #mt5SellBtn {
+  grid-area: sell !important;
+  height: 54px !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(239, 68, 68, 0.22) !important;
+  color: #FFFFFF !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  cursor: pointer !important;
+  transition: filter 0.12s ease, transform 0.08s ease !important;
+}
+html.desktop-web #deskOrderTicketHost #mt5SellBtn:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+html.desktop-web #deskOrderTicketHost #mt5SellBtn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+html.desktop-web #deskOrderTicketHost #mt5BuyBtn {
+  grid-area: buy !important;
+  height: 54px !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg, #10B981 0%, #059669 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(16, 185, 129, 0.22) !important;
+  color: #FFFFFF !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  cursor: pointer !important;
+  transition: filter 0.12s ease, transform 0.08s ease !important;
+}
+html.desktop-web #deskOrderTicketHost #mt5BuyBtn:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+html.desktop-web #deskOrderTicketHost #mt5BuyBtn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+html.desktop-web #deskOrderTicketHost .tv-mt5-btn-lbl {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  opacity: 0.9 !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-btn-px {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-px-big {
+  font-size: 16.5px !important;
+  font-weight: 800 !important;
+}
+
+html.desktop-web #deskOrderTicketHost .tv-mt5-stepper {
+  grid-area: lot !important;
+  width: 100% !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+  background: var(--desk-surface) !important;
+  border: 1px solid var(--desk-border-strong) !important;
+  display: grid !important;
+  grid-template-columns: 36px 1fr 36px !important;
+  align-items: center !important;
+  overflow: hidden !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-step-btn {
+  width: 36px !important;
+  height: 36px !important;
+  background: transparent !important;
+  border: none !important;
+  color: var(--desk-text-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-step-btn:hover {
+  background: var(--desk-surface-3) !important;
+  color: var(--desk-text-bright) !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-lot-input {
+  width: 100% !important;
+  height: 34px !important;
+  background: transparent !important;
+  border: none !important;
+  color: var(--desk-text-bright) !important;
+  text-align: center !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  outline: none !important;
+}
+
+html.desktop-web #deskOrderTicketHost .tv-mt5-pre-bar {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 6px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-sltp-field {
+  height: 34px !important;
+  padding: 0 8px !important;
+  border-radius: 7px !important;
+  background: var(--desk-surface) !important;
+  border: 1px solid var(--desk-border) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-sltp-field.sl:focus-within {
+  border-color: rgba(239, 68, 68, 0.55) !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-sltp-field.tp:focus-within {
+  border-color: rgba(16, 185, 129, 0.55) !important;
+}
+html.desktop-web #deskOrderTicketHost .tv-mt5-sltp-input {
+  width: 100% !important;
+  min-width: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  color: var(--desk-text-bright) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  outline: none !important;
+}
+html.desktop-web #deskOrderTicketHost #mt5SltpModeBtn,
+html.desktop-web #deskOrderTicketHost #mt5PreviewSideBtn,
+html.desktop-web #deskOrderTicketHost #mt5ChartPreviewBtn {
+  height: 28px !important;
+  border-radius: 7px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  background: var(--desk-surface-3) !important;
+  border: 1px solid var(--desk-border) !important;
+  color: var(--desk-text) !important;
+}
+html.desktop-web #deskOrderTicketHost #mt5ChartPreviewBtn {
+  grid-column: 1 / -1 !important;
+}
+html.desktop-web #deskOrderTicketHost #mt5ChartPreviewBtn.active {
+  background: var(--desk-accent-soft) !important;
+  border-color: var(--desk-accent-border) !important;
+  color: #60A5FA !important;
+}
+html.desktop-web #deskOrderTicketHost #mt5PreviewReadout {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  padding: 6px 8px !important;
+  border-radius: 7px !important;
+  background: var(--desk-surface) !important;
+  border: 1px solid var(--desk-border) !important;
+  font-size: 10.5px !important;
+}
+
+/* Segmented chips & presets */
+.desk-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.desk-seg-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--desk-surface);
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--desk-border);
+}
+.desk-chip {
+  height: 25px;
+  border-radius: 6px;
+  border: 1px solid var(--desk-border);
+  background: var(--desk-surface);
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease, border-color 0.1s ease;
+}
+.desk-chip:hover {
+  background: var(--desk-surface-3);
+  color: var(--desk-text-bright);
+}
+.desk-chip.active {
+  background: var(--desk-accent-soft);
+  border-color: var(--desk-accent-border);
+  color: #60A5FA;
+}
+:root.desktop-web.light-theme .desk-chip.active {
+  color: #2563EB;
+}
+.desk-seg-row .desk-chip {
+  border-color: transparent;
+  background: transparent;
+  font-family: var(--desk-font-ui);
+}
+
+/* Leverage row */
+.desk-lev-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.desk-select,
+.desk-input {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--desk-surface);
+  border: 1px solid var(--desk-border-strong);
+  color: var(--desk-text-bright);
+  font-family: var(--desk-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  outline: none;
+  min-width: 0;
+}
+.desk-select:focus,
+.desk-input:focus {
+  border-color: var(--desk-accent);
+}
+.desk-lev-row .desk-select {
+  flex: 1;
+}
+.desk-lev-row .desk-input {
+  width: 72px;
+  text-align: center;
+}
+
+/* Risk preview matrix */
+.desk-risk-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.desk-risk-cell {
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: var(--desk-surface);
+  border: 1px solid var(--desk-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.desk-risk-k {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--desk-text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.desk-risk-v {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--desk-text-bright);
+  font-family: var(--desk-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.desk-risk-v.profit { color: #34D399; }
+.desk-risk-v.loss { color: #F87171; }
+:root.desktop-web.light-theme .desk-risk-v.profit { color: #059669; }
+:root.desktop-web.light-theme .desk-risk-v.loss { color: #DC2626; }
+
+/* Dual Buy / Sell compact risk line */
+.desk-dual-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--desk-surface);
+  border: 1px solid var(--desk-border);
+  gap: 6px;
+}
+
+.desk-ticket-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px;
+}
+
+/* Open positions list inside right dock */
+.desk-pos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.desk-pos-item {
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: var(--desk-surface);
+  border: 1px solid var(--desk-border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.desk-pos-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.desk-pos-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--desk-text-bright);
+}
+.desk-side-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.desk-side-tag.long {
+  background: var(--desk-buy-soft);
+  color: #34D399;
+}
+.desk-side-tag.short {
+  background: var(--desk-sell-soft);
+  color: #F87171;
+}
+:root.desktop-web.light-theme .desk-side-tag.long { color: #047857; }
+:root.desktop-web.light-theme .desk-side-tag.short { color: #B91C1C; }
+
+.desk-pos-pnl {
+  font-size: 12px;
+  font-weight: 700;
+}
+.desk-pos-pnl.profit { color: #34D399; }
+.desk-pos-pnl.loss { color: #F87171; }
+:root.desktop-web.light-theme .desk-pos-pnl.profit { color: #059669; }
+:root.desktop-web.light-theme .desk-pos-pnl.loss { color: #DC2626; }
+
+.desk-pos-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.desk-pos-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+.desk-mini-btn {
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid var(--desk-border-strong);
+  background: var(--desk-surface-2);
+  color: var(--desk-text);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+.desk-mini-btn:hover {
+  background: var(--desk-surface-3);
+  color: var(--desk-text-bright);
+}
+.desk-mini-btn.close {
+  border-color: rgba(239, 68, 68, 0.34);
+  color: #FCA5A5;
+  margin-left: auto;
+}
+.desk-mini-btn.close:hover {
+  background: #EF4444;
+  border-color: #EF4444;
+  color: #FFFFFF;
+}
+:root.desktop-web.light-theme .desk-mini-btn.close { color: #B91C1C; }
+
+.desk-empty-note {
+  padding: 14px 10px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--desk-text-dim);
+  border-radius: 8px;
+  border: 1px dashed var(--desk-border);
+}
+
+/* ==================== 5. BOTTOM DOCKED PANEL ==================== */
+.desk-bottom-dock {
+  grid-area: bottom;
+  position: relative;
+  height: 100%;
+  min-height: 36px;
+  background: var(--desk-surface);
+  border-top: 1px solid var(--desk-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 26;
+}
+
+.desk-resize-handle-y {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  cursor: row-resize;
+  z-index: 35;
+}
+.desk-resize-handle-y:hover,
+.desk-resize-handle-y.dragging {
+  background: rgba(59, 130, 246, 0.45);
+}
+
+.desk-bottom-bar {
+  height: 36px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--desk-surface-2);
+  border-bottom: 1px solid var(--desk-border);
+  flex-shrink: 0;
+}
+html.desktop-web #appRoot.desk-bottom-collapsed .desk-bottom-bar {
+  border-bottom: none;
+}
+
+.desk-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.desk-tabs::-webkit-scrollbar { display: none; }
+
+.desk-tab {
+  position: relative;
+  height: 36px;
+  padding: 0 11px;
+  border: none;
+  background: transparent;
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-ui);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+.desk-tab:hover {
+  color: var(--desk-text-bright);
+}
+.desk-tab.active {
+  color: var(--desk-text-bright);
+}
+.desk-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--desk-accent);
+}
+.desk-tab-count {
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-family: var(--desk-font-mono);
+  background: var(--desk-surface-3);
+  color: var(--desk-text-muted);
+}
+.desk-tab.active .desk-tab-count {
+  background: var(--desk-accent-soft);
+  color: #60A5FA;
+}
+
+.desk-bottom-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Moved account bar inside bottom tab strip */
+html.desktop-web #deskBottomAccountHost #accountBar {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  position: static !important;
+  padding: 0 6px !important;
+  margin: 0 !important;
+  height: 26px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html.desktop-web #deskBottomAccountHost .tv-acc-metrics {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+html.desktop-web #deskBottomAccountHost .tv-acc-item {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 4px !important;
+  font-size: 11px !important;
+}
+html.desktop-web #deskBottomAccountHost .tv-acc-lbl {
+  color: var(--desk-text-dim) !important;
+  font-size: 10px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+}
+html.desktop-web #deskBottomAccountHost .tv-acc-val {
+  color: var(--desk-text-bright) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+html.desktop-web #deskBottomAccountHost #barPosMeta {
+  display: none !important;
+}
+
+.desk-bottom-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 12px 10px;
+}
+html.desktop-web #appRoot.desk-bottom-collapsed .desk-bottom-body {
+  display: none;
+}
+
+/* Dense desktop data tables */
+.desk-pane-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.desk-pane-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--desk-text-muted);
+}
+.desk-pane-summary strong {
+  color: var(--desk-text-bright);
+  font-family: var(--desk-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.desk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.desk-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--desk-surface);
+  text-align: left;
+  padding: 6px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--desk-text-dim);
+  border-bottom: 1px solid var(--desk-border);
+}
+.desk-table th.num,
+.desk-table td.num {
+  text-align: right;
+}
+.desk-table td {
+  padding: 6px 8px;
+  color: var(--desk-text);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.035);
+}
+:root.desktop-web.light-theme .desk-table td {
+  border-bottom-color: rgba(15, 23, 42, 0.05);
+}
+.desk-table tbody tr:hover td {
+  background: var(--desk-surface-2);
+}
+
+/* Session stats layout inside bottom dock */
+.desk-stats-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.05fr) minmax(300px, 1.35fr);
+  gap: 12px;
+  height: 100%;
+  min-height: 165px;
+}
+.desk-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+}
+.desk-kpi-card {
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: var(--desk-surface-2);
+  border: 1px solid var(--desk-border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.desk-kpi-lbl {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--desk-text-dim);
+}
+.desk-kpi-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--desk-text-bright);
+}
+.desk-kpi-val.profit { color: #34D399; }
+.desk-kpi-val.loss { color: #F87171; }
+:root.desktop-web.light-theme .desk-kpi-val.profit { color: #059669; }
+:root.desktop-web.light-theme .desk-kpi-val.loss { color: #DC2626; }
+
+.desk-chart-card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--desk-surface-2);
+  border: 1px solid var(--desk-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 155px;
+}
+.desk-chart-card canvas {
+  width: 100%;
+  height: 128px;
+  display: block;
+}
+
+/* Dataset / CSV manager layout inside bottom dock */
+.desk-ds-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(300px, 1.4fr);
+  gap: 12px;
+}
+.desk-ds-meta-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.desk-ds-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.desk-ds-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--desk-surface-2);
+  border: 1px solid var(--desk-border);
+}
+.desk-ds-row.active {
+  border-color: var(--desk-accent-border);
+  background: var(--desk-accent-soft);
+}
+.desk-ds-row-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.desk-ds-row-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--desk-text-bright);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-ds-row-sub {
+  font-size: 10.5px;
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-mono);
+}
+
+/* ==================== 6. CENTERED DESKTOP MODALS & TOASTS ==================== */
+/* Convert mobile bottom-sheet drawer into crisp centered desktop dialog */
+html.desktop-web #drawerBackdrop.tv-drawer-backdrop {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 24px !important;
+  background: rgba(4, 6, 10, 0.66) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+html.desktop-web #drawerBackdrop .tv-drawer {
+  width: min(620px, 100%) !important;
+  max-width: 620px !important;
+  max-height: min(86vh, 780px) !important;
+  border-radius: 18px !important;
+  border: 1px solid var(--desk-border-strong) !important;
+  background: var(--desk-glass-strong) !important;
+  box-shadow: var(--desk-shadow-lg) !important;
+  transform: scale(0.975) translate3d(0, 8px, 0) !important;
+  opacity: 0 !important;
+  transition: transform 0.14s ease, opacity 0.14s ease !important;
+  padding-bottom: 0 !important;
+}
+html.desktop-web #drawerBackdrop.open .tv-drawer {
+  transform: scale(1) translate3d(0, 0, 0) !important;
+  opacity: 1 !important;
+}
+html.desktop-web #drawerBackdrop .tv-drawer-handle {
+  display: none !important;
+}
+html.desktop-web #drawerBackdrop #drawerBody {
+  padding: 18px 20px 22px !important;
+  max-height: calc(min(86vh, 780px) - 2px) !important;
+  overflow-y: auto !important;
+}
+
+/* Widen Admin "Users Managed" modal on desktop */
+html.desktop-web #adminPremiumModalBackdrop .st-modal-card {
+  max-width: 860px !important;
+  width: min(860px, calc(100vw - 48px)) !important;
+  max-height: min(88vh, 860px) !important;
+  border-radius: 18px !important;
+  border: 1px solid var(--desk-border-strong) !important;
+  box-shadow: var(--desk-shadow-lg) !important;
+}
+html.desktop-web #adminPremiumModalBackdrop .adm-overview-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+@media (min-width: 900px) {
+  html.desktop-web #adminPremiumModalBackdrop .adm-overview-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+  html.desktop-web #adminUsersHost .adm-user-dir-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}
+
+.adm-overview-split {
+  font-size: 9.5px;
+  color: #94A3B8;
+  margin-top: 2px;
+  font-family: var(--desk-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clear per-user ANDROID / WEB platform badges */
+.adm-platform-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.adm-platform-badge.web {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #7DD3FC;
+}
+.adm-platform-badge.android {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  color: #6EE7B7;
+}
+
+/* Ensure zero offer animation on pricing/UPI modal */
+html.desktop-web .st-discount-badge,
+html.desktop-web .st-tier-card,
+html.desktop-web .st-modal-aurora {
+  animation: none !important;
+}
+
+/* Centered desktop backdrop blur for modal overlays */
+html.desktop-web .st-modal-backdrop,
+html.desktop-web #exportModalBackdrop,
+html.desktop-web #colorPaletteBackdrop,
+html.desktop-web #textAnnotModalBackdrop,
+html.desktop-web #stLiveDrawerBackdrop,
+html.desktop-web #blindReadyModalBackdrop,
+html.desktop-web #propFirmResultBackdrop {
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+
+/* Refined non-cartoon Heatmap desktop frame below topbar */
+html.desktop-web #heatmapPage.hm-page {
+  top: var(--desk-topbar-h) !important;
+  height: calc(100vh - var(--desk-topbar-h)) !important;
+  height: calc(100dvh - var(--desk-topbar-h)) !important;
+  z-index: 64 !important;
+  background: #07090E !important;
+  border-top: 1px solid var(--desk-border-strong) !important;
+}
+html.desktop-web #heatmapPage .hm-header {
+  background: rgba(11, 15, 23, 0.94) !important;
+  backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid var(--desk-border) !important;
+}
+
+/* Center full-page guides nicely on wide screens */
+html.desktop-web #csvGuidePage .tv-guide-body,
+html.desktop-web #specialToolsPage .st-scroll,
+html.desktop-web #propFirmSetupPage .pf-setup-scroll {
+  max-width: 1120px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+
+/* Auth / profile screen centered desktop card polish */
+html.desktop-web #fxFineAuthScreen .fxf-auth-card,
+html.desktop-web #fxFineProfileScreen .fxf-auth-card {
+  max-width: 440px !important;
+  width: min(440px, calc(100vw - 32px)) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--desk-shadow-lg) !important;
+}
+
+/* Floating Toast anchored at top-center (slide/opacity only, never blocking right order dock) */
+html.desktop-web #toastEl.tv-toast {
+  position: fixed !important;
+  top: calc(var(--desk-topbar-h) + 12px) !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  z-index: 250 !important;
+  transform: translate3d(-50%, -10px, 0) !important;
+  opacity: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(13, 18, 28, 0.95) !important;
+  border: 1px solid var(--desk-border-strong) !important;
+  backdrop-filter: blur(16px) !important;
+  box-shadow: var(--desk-shadow-md) !important;
+  transition: transform 0.16s ease, opacity 0.16s ease !important;
+  pointer-events: none !important;
+}
+html.desktop-web #toastEl.tv-toast.show,
+html.desktop-web #toastEl.tv-toast.visible {
+  transform: translate3d(-50%, 0, 0) !important;
+  opacity: 1 !important;
+}
+:root.desktop-web.light-theme #toastEl.tv-toast {
+  background: rgba(15, 23, 42, 0.94) !important;
+  color: #F8FAFC !important;
+}
+
+/* Keep narrow desktop/window widths clean without breaking desktop shell */
+@media (max-width: 1180px) {
+  .desk-brand-title,
+  .desk-hide-md {
+    display: none !important;
+  }
+  html.desktop-web .desk-tf-host #tfCapsuleMenu .tv-tf-meta {
+    display: none !important;
+  }
+}
+@media (max-width: 960px) {
+  .desk-hide-sm {
+    display: none !important;
+  }
+  .desk-stats-grid,
+  .desk-ds-grid {
+    grid-template-columns: 1fr;
+  }
+}
