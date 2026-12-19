@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" class="dark desktop-web">
+<html lang="en" class="light-theme desktop-web">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#07090E" />
+  <meta name="theme-color" content="#F4F7FB" />
   <title>FxFine Replay — Desktop Backtesting Terminal</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
@@ -12,7 +12,8 @@
     (function () {
       try {
         var root = document.documentElement;
-        var mode = 'dark';
+        var mode = 'light';
+        var whiteMigrated = localStorage.getItem('fxFine_web_theme_v2_white') === '1';
         var email = '';
         var sessRaw = localStorage.getItem('fxFine_web_active_session_v1');
         if (sessRaw) {
@@ -24,17 +25,17 @@
         if (!wsRaw && window.FxFineAndroidBridge && typeof window.FxFineAndroidBridge.loadLocalVaultEntry === 'function') {
           wsRaw = window.FxFineAndroidBridge.loadLocalVaultEntry(wsKey);
         }
-        if (wsRaw) {
+        if (wsRaw && whiteMigrated) {
           var ws = JSON.parse(wsRaw);
-          if (ws && ws.settings && ws.settings.themeMode === 'light') {
-            mode = 'light';
+          if (ws && ws.settings && ws.settings.themeMode === 'dark') {
+            mode = 'dark';
           }
         }
         var isLight = mode === 'light';
         root.classList.toggle('light-theme', isLight);
         root.classList.toggle('dark', !isLight);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', isLight ? '#FFFFFF' : '#07090E');
+        if (meta) meta.setAttribute('content', isLight ? '#F4F7FB' : '#07090E');
         if (window.FxFineAndroidBridge && typeof window.FxFineAndroidBridge.setThemeSurfaceColor === 'function') {
           window.FxFineAndroidBridge.setThemeSurfaceColor(isLight);
         }
@@ -7817,24 +7818,24 @@
 
         // Chart Settings
         settings: {
-          themeMode: 'dark',           // 'dark' | 'light'
-          canvasBg: '#07090E',
+          themeMode: 'light',          // 'light' (White Liquid-Glass default) | 'dark'
+          canvasBg: '#FFFFFF',
           vertGridEnabled: true,
-          vertGridColor: '#161C28',
-          vertGridOpacity: 0.55,
+          vertGridColor: '#E2E8F0',
+          vertGridOpacity: 0.52,
           horzGridEnabled: true,
-          horzGridColor: '#161C28',
-          horzGridOpacity: 0.55,
+          horzGridColor: '#E2E8F0',
+          horzGridOpacity: 0.52,
           colorBasedOnPrevClose: false,
           candleBodyEnabled: true,
-          candleBodyUp: '#10B981',
-          candleBodyDown: '#EF4444',
+          candleBodyUp: '#059669',
+          candleBodyDown: '#DC2626',
           candleBorderEnabled: true,
-          candleBorderUp: '#10B981',
-          candleBorderDown: '#EF4444',
+          candleBorderUp: '#047857',
+          candleBorderDown: '#B91C1C',
           candleWickEnabled: true,
-          candleWickUp: '#10B981',
-          candleWickDown: '#EF4444',
+          candleWickUp: '#047857',
+          candleWickDown: '#B91C1C',
           showGrid: true,
           showVolume: true,
           magnetMode: true,
@@ -9384,7 +9385,26 @@
                 AppState.settings.vertGridEnabled = false;
                 AppState.settings.horzGridEnabled = false;
               }
-              if (AppState.settings.themeMode !== 'light') {
+              const whiteMigrated = (typeof localStorage !== 'undefined' && localStorage.getItem('fxFine_web_theme_v2_white') === '1');
+              if (!whiteMigrated) {
+                AppState.settings.themeMode = 'light';
+                AppState.settings.canvasBg = '#FFFFFF';
+                AppState.settings.vertGridColor = '#E2E8F0';
+                AppState.settings.horzGridColor = '#E2E8F0';
+                AppState.settings.vertGridOpacity = 0.52;
+                AppState.settings.horzGridOpacity = 0.52;
+                AppState.settings.candleBodyUp = '#059669';
+                AppState.settings.candleBodyDown = '#DC2626';
+                AppState.settings.candleBorderUp = '#047857';
+                AppState.settings.candleBorderDown = '#B91C1C';
+                AppState.settings.candleWickUp = '#047857';
+                AppState.settings.candleWickDown = '#B91C1C';
+                try {
+                  localStorage.setItem('fxFine_web_theme_v2_white', '1');
+                } catch (err) {
+                  console.warn('[FxFine][ThemeMigrate]', err && err.message ? err.message : err);
+                }
+              } else if (AppState.settings.themeMode !== 'light') {
                 const bgUpper = String(AppState.settings.canvasBg || '').toUpperCase();
                 if (bgUpper === '#131722' || bgUpper === '#000000') {
                   AppState.settings.canvasBg = '#07090E';
@@ -11009,15 +11029,15 @@
         },
 
         getStepBoundsPx() {
-          const dpr = AppState.layout.dpr || 1;
-          const minStepPx = Math.max(2, Math.round(1.5 * dpr));
-          const maxStepPx = Math.max(minStepPx, Math.round(48 * dpr));
+          const dpr = Math.max(1, Math.min(AppState.layout.dpr || 1, 4));
+          const minStepPx = Math.max(3, Math.round(2.5 * dpr));
+          const maxStepPx = Math.max(minStepPx, Math.round(56 * dpr));
           return { dpr, minStepPx, maxStepPx };
         },
 
         clampBarSpacing(rawSpacing) {
           const { dpr, minStepPx, maxStepPx } = this.getStepBoundsPx();
-          const safe = Number.isFinite(rawSpacing) ? rawSpacing : 9;
+          const safe = Number.isFinite(rawSpacing) ? rawSpacing : 10;
           const minSpacing = minStepPx / dpr;
           const maxSpacing = maxStepPx / dpr;
           return Math.max(minSpacing, Math.min(maxSpacing, safe));
@@ -11028,12 +11048,12 @@
         },
 
         stepBarSpacing(curSpacing, zoomFactor) {
-          return this.clampBarSpacing((curSpacing || 9) * zoomFactor);
+          return this.clampBarSpacing((curSpacing || 10) * zoomFactor);
         },
 
         getStepPxFloat() {
           const { dpr, minStepPx, maxStepPx } = this.getStepBoundsPx();
-          const safe = Number.isFinite(AppState.barSpacing) ? AppState.barSpacing : 9;
+          const safe = Number.isFinite(AppState.barSpacing) ? AppState.barSpacing : 10;
           return Math.max(minStepPx, Math.min(maxStepPx, safe * dpr));
         },
 
@@ -11054,41 +11074,42 @@
         },
 
         getCandleMetricsPx(stepPx, dpr) {
-          const normalWickPx = Math.max(1, Math.round(dpr * 0.8));
-          const wideWickPx = Math.max(normalWickPx, Math.round(dpr * 1.15));
+          const safeDpr = Math.max(1, Math.min(dpr || 1, 4));
+          const normalWickPx = Math.max(1, Math.round(safeDpr * 0.95));
+          const wideWickPx = Math.max(normalWickPx, Math.round(safeDpr * 1.25));
           let wickWPx;
           let bodyWPx;
 
-          if (stepPx <= 3) {
-            wickWPx = 1;
-            bodyWPx = 1;
-          } else if (stepPx <= 5) {
-            wickWPx = Math.min(2, normalWickPx);
-            const maxBody = stepPx - 1;
-            bodyWPx = Math.max(wickWPx, Math.min(maxBody, Math.round(stepPx * 0.72)));
-            if ((bodyWPx - wickWPx) % 2 !== 0) {
-              if (bodyWPx - 1 >= wickWPx) bodyWPx -= 1;
-              else if (bodyWPx + 1 <= maxBody) bodyWPx += 1;
-            }
+          if (stepPx <= Math.round(2.5 * safeDpr)) {
+            wickWPx = Math.max(1, Math.round(safeDpr * 0.7));
+            bodyWPx = Math.max(1, Math.min(stepPx - 1, wickWPx));
+          } else if (stepPx <= Math.round(5.5 * safeDpr)) {
+            wickWPx = Math.min(Math.max(1, Math.round(safeDpr)), normalWickPx);
+            const minGapPx = Math.max(1, Math.round(safeDpr * 0.75));
+            const maxBody = Math.max(wickWPx, stepPx - minGapPx);
+            bodyWPx = Math.max(wickWPx, Math.min(maxBody, Math.round(stepPx * 0.66)));
           } else {
-            wickWPx = stepPx >= Math.round(14 * dpr) ? wideWickPx : normalWickPx;
-            const minGapPx = Math.max(1, Math.round(dpr * 0.85));
-            const targetGapPx = Math.max(minGapPx, Math.round(stepPx * 0.26));
-            const maxBody = Math.max(1, stepPx - minGapPx);
+            wickWPx = stepPx >= Math.round(14 * safeDpr) ? wideWickPx : normalWickPx;
+            const minGapPx = Math.max(1, Math.round(safeDpr * 1.0));
+            const targetGapPx = Math.max(minGapPx, Math.round(stepPx * 0.28));
+            const maxBody = Math.max(wickWPx, stepPx - minGapPx);
             bodyWPx = Math.max(wickWPx, Math.min(maxBody, stepPx - targetGapPx));
-            if ((bodyWPx - wickWPx) % 2 !== 0) {
-              if (bodyWPx - 1 >= wickWPx) bodyWPx -= 1;
-              else if (bodyWPx + 1 <= maxBody) bodyWPx += 1;
-            }
           }
 
-          if (stepPx >= 2 && bodyWPx >= stepPx) {
-            bodyWPx = Math.max(1, stepPx - 1);
+          if (stepPx >= 3 && bodyWPx >= stepPx) {
+            bodyWPx = Math.max(1, stepPx - Math.max(1, Math.round(safeDpr * 0.5)));
+          }
+
+          // Guarantee mathematically centered wick inside candle body (zero 1px wobble across all zoom/DPR)
+          if ((bodyWPx - wickWPx) % 2 !== 0) {
+            const maxAllowed = Math.max(wickWPx, stepPx - 1);
+            if (bodyWPx + 1 <= maxAllowed) bodyWPx += 1;
+            else if (bodyWPx - 1 >= wickWPx) bodyWPx -= 1;
           }
 
           const halfBodyFloorPx = Math.floor(bodyWPx * 0.5);
           const wickOffsetPx = Math.max(0, Math.floor((bodyWPx - wickWPx) * 0.5));
-          const borderThickPx = Math.max(1, Math.floor(dpr * 0.5));
+          const borderThickPx = Math.max(1, Math.round(safeDpr * 0.55));
           return { bodyWPx, wickWPx, halfBodyFloorPx, wickOffsetPx, borderThickPx };
         },
 
@@ -19403,8 +19424,8 @@
         PALETTE_GRAYSCALE: ['#FFFFFF', '#E0E3EB', '#B2B5BE', '#868993', '#5D606B', '#434651', '#1C1C1E', '#121214', '#0A0A0C', '#000000'],
         PALETTE_VIBRANT: ['#FF3B30', '#FF9800', '#FFEB3B', '#4CAF50', '#089981', '#00BCD4', '#2962FF', '#673AB7', '#AB47BC', '#E91E63'],
         THEME_DEFAULTS: {
-          dark: { canvasBg: '#07090E', gridColor: '#161C28', gridOpacity: 0.55 },
-          light: { canvasBg: '#FFFFFF', gridColor: '#E2E8F0', gridOpacity: 0.45 }
+          dark: { canvasBg: '#07090E', gridColor: '#161C28', gridOpacity: 0.48 },
+          light: { canvasBg: '#FFFFFF', gridColor: '#E2E8F0', gridOpacity: 0.52 }
         },
 
         applyTheme() {
@@ -19506,6 +19527,11 @@
             s.horzGridOpacity = nextDef.gridOpacity;
           }
           s.themeMode = next;
+          try {
+            localStorage.setItem('fxFine_web_theme_v2_white', '1');
+          } catch (err) {
+            console.warn('[FxFine][ThemePref]', err && err.message ? err.message : err);
+          }
           this.applyTheme();
           CanvasEngine.requestRender();
           PersistenceEngine.scheduleWorkspaceSave(500);
@@ -29096,35 +29122,86 @@ timestamp,open,high,low,close,volume
           return false;
         },
 
+        LOCAL_TRIAL_STORAGE_KEY: 'fxFine_web_trial_clock_v1',
+        LOCAL_TRIAL_MS: 72 * 3600 * 1000,
+
+        getLocalWebTrialRecord(email) {
+          const norm = this.normalizeEmail(email !== undefined ? email : this.getCurrentEmail()) || 'guest';
+          const nowMs = this.getNowMs();
+          let map = {};
+          try {
+            const raw = localStorage.getItem(this.LOCAL_TRIAL_STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === 'object') map = parsed;
+            }
+          } catch (err) {
+            console.warn('[FxFine][WebTrial] Read warning:', err && err.message ? err.message : err);
+          }
+          let rec = map[norm];
+          if (!rec || !Number.isFinite(Number(rec.trial_started_at)) || !Number.isFinite(Number(rec.trial_ends_at))) {
+            const startedAt = nowMs;
+            rec = {
+              trial_started_at: startedAt,
+              trial_ends_at: startedAt + this.LOCAL_TRIAL_MS
+            };
+            map[norm] = rec;
+            try {
+              localStorage.setItem(this.LOCAL_TRIAL_STORAGE_KEY, JSON.stringify(map));
+            } catch (err) {
+              console.warn('[FxFine][WebTrial] Write warning:', err && err.message ? err.message : err);
+            }
+          }
+          return {
+            email: norm,
+            startedAtMs: Number(rec.trial_started_at),
+            expiresAtMs: Number(rec.trial_ends_at),
+            active: nowMs < Number(rec.trial_ends_at),
+            consumed: nowMs >= Number(rec.trial_ends_at)
+          };
+        },
+
         isTrialActive(email) {
           const norm = this.normalizeEmail(email !== undefined ? email : this.getCurrentEmail());
-          if (!norm || norm === this.MASTER_ADMIN_EMAIL) return false;
-          const t = this.store.trials && this.store.trials[norm];
-          if (!t || !t.active) return false;
-          if (t.grantedToEmail && this.normalizeEmail(t.grantedToEmail) !== norm) return false;
-          const expMs = SharedSyncAdapter.parseEpochMs(t.expiresAtMs ?? t.expiresAt) || 0;
+          if (norm === this.MASTER_ADMIN_EMAIL) return false;
           const nowMs = this.getNowMs();
-          if (Number.isFinite(expMs) && expMs > 0 && nowMs < expMs) {
-            return true;
+          const g = norm && this.store.grants ? this.store.grants[norm] : null;
+          if (g && (g.status === 'revoked' || g.status === 'expired')) return false;
+
+          const t = norm && this.store.trials ? this.store.trials[norm] : null;
+          if (t) {
+            if (t.grantedToEmail && this.normalizeEmail(t.grantedToEmail) !== norm) return false;
+            const expMs = SharedSyncAdapter.parseEpochMs(t.expiresAtMs ?? t.expiresAt) || 0;
+            if (t.active && Number.isFinite(expMs) && expMs > 0 && nowMs < expMs) {
+              return true;
+            }
+            if (t.consumed || (Number.isFinite(expMs) && expMs > 0 && nowMs >= expMs)) {
+              t.active = false;
+              t.consumed = true;
+              return false;
+            }
           }
-          t.active = false;
-          t.consumed = true;
-          return false;
+
+          // Deterministic 3-day free trial fallback for first-start / offline Web users (never overrides expired/revoked server state)
+          const localRec = this.getLocalWebTrialRecord(norm || 'guest');
+          return Boolean(localRec && localRec.active);
         },
 
         getAccessType(email) {
           const norm = this.normalizeEmail(email !== undefined ? email : this.getCurrentEmail());
-          if (!norm) return 'none';
           if (norm === this.MASTER_ADMIN_EMAIL) return 'admin';
-          if (this.isPaidGrantActive(norm)) return 'paid';
+          if (norm && this.isPaidGrantActive(norm)) return 'paid';
           if (this.isTrialActive(norm)) return 'trial';
           return 'none';
         },
 
         getTrialInfo(email) {
           const norm = this.normalizeEmail(email !== undefined ? email : this.getCurrentEmail());
-          if (!norm || !this.store.trials) return null;
-          return this.store.trials[norm] || null;
+          if (norm && this.store.trials && this.store.trials[norm]) {
+            return this.store.trials[norm];
+          }
+          if (norm === this.MASTER_ADMIN_EMAIL) return null;
+          return this.getLocalWebTrialRecord(norm || 'guest');
         },
 
         isEntitlementActive(email) {

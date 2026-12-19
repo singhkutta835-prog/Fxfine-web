@@ -1,9 +1,11 @@
 /* ============================================================================
- * FxFine Replay — Dedicated PC / Laptop Desktop Web Terminal Controller
- * Exness-grade borderless liquid-glass layout, always-visible Replay controls,
- * bottom-left quick launcher, opt-in One-Click execution, real Web-scoped
- * Pending Limit/Stop orders, Risk Calculator, 5-tab workspace dock, dynamic
- * viewport/DPR adaptation, and strict platform='web' isolation.
+ * FxFine Replay — Pure White Frosted Liquid-Glass Desktop Web Controller
+ * Exness-grade borderless layout, dedicated Special Features strip with
+ * animated liquid-fill lock, 3-day free trial status, clean White circular
+ * hamburger FAB, opt-in One-Click execution, Web-scoped Pending Limit/Stop
+ * orders, Risk Calculator, 5-tab workspace dock, optional OHLC overlay
+ * (hidden by default), dynamic viewport/DPR adaptation, and strict
+ * platform='web' isolation.
  * Zero trading math or backend logic changes.
  * ============================================================================ */
 (function () {
@@ -23,6 +25,7 @@
   const VALID_ORDER_MODES = ['market', 'pending', 'risk'];
   const VALID_MOTION_MODES = ['ultra', 'gentle', 'off'];
   const ARM_TIMEOUT_MS = 3200;
+  const TRIAL_REFRESH_MS = 15000;
 
   const ICONS = {
     upload: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
@@ -35,8 +38,12 @@
     stepBack: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="5" x2="5" y2="19"/><polygon points="19 4 9 12 19 20 19 4" fill="currentColor"/></svg>',
     stepFwd: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></svg>',
     close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-    flame: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 4.2-4 6.2-4 10.5a4 4 0 0 0 8 0c0-2.6-1.4-4.5-2.5-6.1-.3 1.4-1.2 2.2-2.2 2.4C12.2 7 12.6 4.7 12 2z"/><path d="M6 15a6 6 0 1 0 12 0"/></svg>',
+    hamburger: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>',
+    flame: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 4.2-4 6.2-4 10.5a4 4 0 0 0 8 0c0-2.6-1.4-4.5-2.5-6.1-.3 1.4-1.2 2.2-2.2 2.4C12.2 7 12.6 4.7 12 2z"/><path d="M6 15a6 6 0 1 0 12 0"/></svg>',
+    shield: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    activity: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
     crown: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20L19 7l-4.5 5L12 4l-2.5 8L5 7l-3 11z"/></svg>',
+    sparkles: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 16l.8 1.9L21.7 19l-1.9.8L19 21.7l-.8-1.9L16.3 19l1.9-.8L19 16z"/></svg>',
     settings: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     install: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     exportCsv: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>',
@@ -44,7 +51,8 @@
     panelBottom: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>',
     chevDown: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
     chevUp: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
-    gridMenu: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>',
+    penTool: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>',
+    layers: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
     sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>',
     moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
     crosshair: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -60,14 +68,24 @@
     text: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>',
     callout: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l2.5-3.2A8 8 0 1 1 21 12z"/><line x1="9" y1="10" x2="15" y2="10"/><line x1="9" y1="14" x2="13" y2="14"/></svg>',
     brush: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L11 16l-4 1 1-4Z"/><path d="M4 20c1.5 0 3-.8 3-2.5"/></svg>',
-    long: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="9" fill="rgba(16,185,129,0.28)" stroke="#10B981" stroke-width="1.6"/><rect x="4" y="13" width="16" height="7" fill="rgba(239,68,68,0.28)" stroke="#EF4444" stroke-width="1.6"/><line x1="3" y1="13" x2="21" y2="13" stroke="currentColor" stroke-width="1.7"/></svg>',
-    short: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="7" fill="rgba(239,68,68,0.28)" stroke="#EF4444" stroke-width="1.6"/><rect x="4" y="11" width="16" height="9" fill="rgba(16,185,129,0.28)" stroke="#10B981" stroke-width="1.6"/><line x1="3" y1="11" x2="21" y2="11" stroke="currentColor" stroke-width="1.7"/></svg>',
+    long: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="9" fill="rgba(5,150,105,0.22)" stroke="#059669" stroke-width="1.6"/><rect x="4" y="13" width="16" height="7" fill="rgba(220,38,38,0.22)" stroke="#DC2626" stroke-width="1.6"/><line x1="3" y1="13" x2="21" y2="13" stroke="currentColor" stroke-width="1.7"/></svg>',
+    short: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="7" fill="rgba(220,38,38,0.22)" stroke="#DC2626" stroke-width="1.6"/><rect x="4" y="11" width="16" height="9" fill="rgba(5,150,105,0.22)" stroke="#059669" stroke-width="1.6"/><line x1="3" y1="11" x2="21" y2="11" stroke="currentColor" stroke-width="1.7"/></svg>',
     eye: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeSm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
     eyeOff: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+    eyeOffSm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
     lock: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    lockSm: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     unlock: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>',
     trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>'
   };
+
+  const SPECIAL_FEATURES = [
+    { key: 'heatmap', label: 'Liquidity Heatmap', icon: 'flame', tip: 'Estimated Supply/Demand & High-Depth Liquidity Zones' },
+    { key: 'blind', label: 'Blind Chart', icon: 'eyeOffSm', tip: 'Scramble history, mask dates & prices for unbiased backtesting' },
+    { key: 'prop', label: 'Prop-Firm Challenge', icon: 'shield', tip: 'Profit targets, Daily DD, Static/Trailing DD & institutional rules' },
+    { key: 'live', label: 'Live Candle 60FPS', icon: 'activity', tip: 'Intra-bar animated ticks synchronized with Replay speed' }
+  ];
 
   const RAIL_GROUPS = [
     [
@@ -113,8 +131,9 @@
     app: null,
     initialized: false,
     syncRaf: null,
+    trialTimer: null,
     deferredInstallPrompt: null,
-    quickMenuOpen: false,
+    fabMenuOpen: false,
     armedSide: null,
     armTimer: null,
     armedBypass: false,
@@ -130,18 +149,18 @@
       bottomTab: 'positions',
       orderMode: 'market',
       oneClickEnabled: false,
+      showOhlc: false,
       motionMode: 'ultra'
     },
     sigs: {
       topbar: '',
+      special: '',
       replay: '',
       rail: '',
       risk: '',
       rightPos: '',
       bottom: '',
       tabs: '',
-      orderMode: '',
-      oneClick: '',
       pendingBadge: ''
     },
     els: {},
@@ -186,6 +205,7 @@
           state.layout.rightCollapsed = Boolean(parsed.rightCollapsed);
           state.layout.bottomCollapsed = Boolean(parsed.bottomCollapsed);
           state.layout.oneClickEnabled = Boolean(parsed.oneClickEnabled);
+          state.layout.showOhlc = Boolean(parsed.showOhlc);
           if (VALID_TABS.includes(parsed.bottomTab)) state.layout.bottomTab = parsed.bottomTab;
           if (VALID_ORDER_MODES.includes(parsed.orderMode)) state.layout.orderMode = parsed.orderMode;
           if (VALID_MOTION_MODES.includes(parsed.motionMode)) state.layout.motionMode = parsed.motionMode;
@@ -256,6 +276,16 @@
     });
   }
 
+  function applyOhlcVisibility() {
+    document.documentElement.classList.toggle('desk-show-ohlc', Boolean(state.layout.showOhlc));
+    if (state.els.fmOhlcLabel) {
+      state.els.fmOhlcLabel.textContent = state.layout.showOhlc ? 'Hide OHLC Overlay' : 'Show OHLC Overlay';
+    }
+    if (state.els.fmOhlcState) {
+      state.els.fmOhlcState.textContent = state.layout.showOhlc ? 'ON' : 'OFF';
+    }
+  }
+
   function applyMotionMode() {
     const root = document.documentElement;
     if (!root) return;
@@ -266,9 +296,9 @@
     } else {
       root.removeAttribute('data-desk-motion');
     }
-    if (state.els.quickPopover) {
-      state.els.quickPopover.querySelectorAll('[data-qm-motion]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.qmMotion === state.layout.motionMode);
+    if (state.els.fabMenu) {
+      state.els.fabMenu.querySelectorAll('[data-fm-motion]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.fmMotion === state.layout.motionMode);
       });
     }
   }
@@ -310,8 +340,8 @@
     if (appRoot) {
       appRoot.classList.toggle('desk-overlay-right', width < 1040);
     }
-    if (state.quickMenuOpen) {
-      syncQuickMenuDiagnostics();
+    if (state.fabMenuOpen) {
+      syncFabMenuDiagnostics();
     }
   }
 
@@ -380,18 +410,20 @@
     if (on) disarmOrderButtons();
   }
 
-  function setQuickMenuOpen(open) {
-    state.quickMenuOpen = Boolean(open);
-    const { quickPopover, quickLauncherBtn, tooltip } = state.els;
-    if (quickPopover) quickPopover.classList.toggle('open', state.quickMenuOpen);
-    if (quickLauncherBtn) {
-      quickLauncherBtn.classList.toggle('active', state.quickMenuOpen);
-      quickLauncherBtn.setAttribute('aria-expanded', String(state.quickMenuOpen));
+  function setFabMenuOpen(open) {
+    state.fabMenuOpen = Boolean(open);
+    const { fabMenu, circularFab, tooltip } = state.els;
+    if (fabMenu) fabMenu.classList.toggle('open', state.fabMenuOpen);
+    if (circularFab) {
+      circularFab.classList.toggle('open', state.fabMenuOpen);
+      circularFab.setAttribute('aria-expanded', String(state.fabMenuOpen));
+      circularFab.innerHTML = state.fabMenuOpen ? ICONS.close : ICONS.hamburger;
     }
-    if (state.quickMenuOpen) {
+    if (state.fabMenuOpen) {
       if (tooltip) tooltip.classList.remove('visible');
-      syncQuickMenuDiagnostics();
-      syncQuickMenuThemeLabel();
+      syncFabMenuDiagnostics();
+      syncFabMenuThemeLabel();
+      applyOhlcVisibility();
       applyMotionMode();
     }
   }
@@ -401,8 +433,7 @@
     try {
       for (let i = 0; i < localStorage.length; i += 1) {
         const k = localStorage.key(i) || '';
-        const lower = k.toLowerCase();
-        if (lower.startsWith('fxfine_web_')) count += 1;
+        if (k.toLowerCase().startsWith('fxfine_web_')) count += 1;
       }
     } catch (err) {
       console.warn('[FxFineDesktopWeb] Could not count web storage keys:', err && err.message ? err.message : err);
@@ -410,18 +441,18 @@
     return count;
   }
 
-  function syncQuickMenuThemeLabel() {
-    const isLight = state.app?.AppState?.settings?.themeMode === 'light';
-    const label = state.els.qmThemeLabel;
-    const iconSlot = state.els.qmThemeIcon;
-    if (label) label.textContent = isLight ? 'Switch to Dark Obsidian' : 'Switch to Light Frost';
+  function syncFabMenuThemeLabel() {
+    const isLight = state.app?.AppState?.settings?.themeMode !== 'dark';
+    const label = state.els.fmThemeLabel;
+    const iconSlot = state.els.fmThemeIcon;
+    if (label) label.textContent = isLight ? 'Switch to Dark Theme' : 'Switch to White Frost';
     if (iconSlot) iconSlot.innerHTML = isLight ? ICONS.moon : ICONS.sun;
   }
 
-  function syncQuickMenuDiagnostics() {
+  function syncFabMenuDiagnostics() {
     const app = state.app;
     const e = state.els;
-    if (!e.quickPopover || !app) return;
+    if (!e.fabMenu || !app) return;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const syncRaw = String(app.AppState?.auth?.syncStatus || 'idle');
     const syncLabel = offline
@@ -440,10 +471,10 @@
     const keyCount = countIsolatedWebKeys();
     const pendCount = getScopedPendingOrders(false).length;
 
-    if (e.qmDiagSync) e.qmDiagSync.textContent = syncLabel;
-    if (e.qmDiagKeys) e.qmDiagKeys.textContent = `${keyCount} web keys`;
-    if (e.qmDiagDpr) e.qmDiagDpr.textContent = resText;
-    if (e.qmDiagPend) e.qmDiagPend.textContent = `${pendCount} pending`;
+    if (e.fmDiagSync) e.fmDiagSync.textContent = syncLabel;
+    if (e.fmDiagKeys) e.fmDiagKeys.textContent = `${keyCount} web keys`;
+    if (e.fmDiagDpr) e.fmDiagDpr.textContent = resText;
+    if (e.fmDiagPend) e.fmDiagPend.textContent = `${pendCount} pending`;
   }
 
   function buildShell() {
@@ -451,7 +482,7 @@
     const chartViewport = document.getElementById('chartViewport');
     if (!appRoot || !chartViewport) return false;
 
-    // 1. Top Control Bar (Single Row, Borderless Liquid-Glass, NO WEB pill)
+    // 1. Top Control Bar (Single Row, Pure White Frosted Liquid-Glass, NO WEB pill)
     const topbar = document.createElement('header');
     topbar.className = 'desk-topbar';
     topbar.id = 'deskTopbar';
@@ -490,10 +521,6 @@
       </div>
 
       <div class="desk-tb-right" id="deskTbRight">
-        <button type="button" class="desk-btn subtle desk-pre-csv-hide" id="deskHeatmapBtn" title="Toggle Estimated Liquidity Heatmap">
-          ${ICONS.flame}
-          <span class="desk-hide-md">Heatmap</span>
-        </button>
         <button type="button" class="desk-btn premium" id="deskPremiumBtn" title="Special Tools & Premium Plans (₹99 / ₹160 / ₹999)">
           ${ICONS.crown}
           <span id="deskPremiumLabel">Premium</span>
@@ -519,7 +546,35 @@
       </div>
     `;
 
-    // 2. Left Vertical Drawing Rail + Bottom-Left Quick Launcher
+    // 2. Dedicated Special Features Strip (Moved out of Settings + Animated Liquid Lock + 3-Day Trial Pill)
+    const specialBar = document.createElement('nav');
+    specialBar.className = 'desk-special-bar';
+    specialBar.id = 'deskSpecialBar';
+    specialBar.setAttribute('aria-label', 'Special Trading Features');
+    const sfBtnsHtml = SPECIAL_FEATURES.map((feat) => `
+      <button type="button" class="desk-sf-btn" data-sf-feature="${feat.key}" title="${esc(feat.tip)}" aria-label="${esc(feat.label)}">
+        <span class="desk-sf-liquid" aria-hidden="true"></span>
+        <span class="desk-sf-btn-content">
+          <span class="desk-sf-dot" aria-hidden="true"></span>
+          ${ICONS[feat.icon]}
+          <span>${esc(feat.label)}</span>
+          <span class="desk-sf-lock" aria-hidden="true">${ICONS.lockSm}</span>
+        </span>
+      </button>
+    `).join('');
+    specialBar.innerHTML = `
+      <div class="desk-sf-left" id="deskSfLeft">
+        <span class="desk-sf-eyebrow">Special Tools</span>
+        ${sfBtnsHtml}
+      </div>
+      <div class="desk-sf-right">
+        <button type="button" class="desk-trial-pill" id="deskTrialPill" title="Free 3-Day Trial & PRO Subscription Status">
+          3d Trial
+        </button>
+      </div>
+    `;
+
+    // 3. Left Vertical Drawing Rail (Pure tools rail — bottom-left launcher removed)
     const rail = document.createElement('aside');
     rail.className = 'desk-left-rail';
     rail.id = 'deskLeftRail';
@@ -535,84 +590,99 @@
         );
       });
     });
-    rail.innerHTML = `
-      <div class="desk-rail-scroll" id="deskRailScroll">${railHtml.join('')}</div>
-      <div class="desk-rail-footer">
-        <button type="button" class="desk-rail-btn launcher" id="deskQuickLauncherBtn" data-tip="Quick Menu & Diagnostics" data-kbd="" aria-label="Quick Menu" aria-haspopup="true" aria-expanded="false">
-          ${ICONS.gridMenu}
-        </button>
-      </div>
-    `;
+    rail.innerHTML = `<div class="desk-rail-scroll" id="deskRailScroll">${railHtml.join('')}</div>`;
 
-    // 2b. Bottom-Left Corner Quick Menu Popover
-    const quickPopover = document.createElement('div');
-    quickPopover.className = 'desk-quick-popover';
-    quickPopover.id = 'deskQuickPopover';
-    quickPopover.setAttribute('role', 'dialog');
-    quickPopover.setAttribute('aria-label', 'Quick Tools and Diagnostics');
-    quickPopover.innerHTML = `
+    // 4. Clean White Circular Hamburger FAB + White Frosted Liquid-Glass Quick Menu
+    const circularFab = document.createElement('button');
+    circularFab.type = 'button';
+    circularFab.className = 'desk-circular-fab';
+    circularFab.id = 'deskCircularFab';
+    circularFab.setAttribute('aria-label', 'Open Quick Menu');
+    circularFab.setAttribute('aria-haspopup', 'true');
+    circularFab.setAttribute('aria-expanded', 'false');
+    circularFab.title = 'Quick Menu & Diagnostics';
+    circularFab.innerHTML = ICONS.hamburger;
+
+    const fabMenu = document.createElement('div');
+    fabMenu.className = 'desk-fab-menu';
+    fabMenu.id = 'deskFabMenu';
+    fabMenu.setAttribute('role', 'dialog');
+    fabMenu.setAttribute('aria-label', 'Quick Menu and Diagnostics');
+    fabMenu.innerHTML = `
       <div class="desk-qm-head">
         <span class="desk-qm-title">Quick Menu</span>
-        <button type="button" class="desk-btn icon-only" id="deskQmCloseBtn" aria-label="Close Quick Menu" style="width:24px;height:24px;">${ICONS.close}</button>
+        <button type="button" class="desk-btn icon-only" id="deskFmCloseBtn" aria-label="Close Quick Menu" style="width:26px;height:26px;">${ICONS.close}</button>
       </div>
 
       <div class="desk-qm-group">
-        <span class="desk-qm-label">Data &amp; Heatmap</span>
-        <button type="button" class="desk-qm-item" id="deskQmHeatmapBtn">
-          <span class="desk-qm-item-left">${ICONS.flame}<span id="deskQmHeatmapLabel">Open Liquidity Heatmap</span></span>
+        <span class="desk-qm-label">Quick Actions</span>
+        <button type="button" class="desk-qm-item" id="deskFmDrawingsBtn">
+          <span class="desk-qm-item-left">${ICONS.penTool}<span>Drawing Tools</span></span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskFmOrderDockBtn">
+          <span class="desk-qm-item-left">${ICONS.panelRight}<span>Order &amp; Risk Dock</span></span>
+          <span class="desk-qm-kbd">]</span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskFmPositionsBtn">
+          <span class="desk-qm-item-left">${ICONS.layers}<span>Positions Manager</span></span>
+          <span class="desk-qm-kbd">[</span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskFmReplayBtn">
+          <span class="desk-qm-item-left">${ICONS.replay}<span>Toggle Bar Replay</span></span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskFmSpecialBtn">
+          <span class="desk-qm-item-left">${ICONS.sparkles}<span>Special Tools Suite</span></span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskFmHeatmapBtn">
+          <span class="desk-qm-item-left">${ICONS.flame}<span id="deskFmHeatmapLabel">Liquidity Heatmap</span></span>
           <span class="desk-qm-kbd">HM</span>
         </button>
-        <button type="button" class="desk-qm-item" id="deskQmImportBtn">
+        <button type="button" class="desk-qm-item" id="deskFmSettingsBtn">
+          <span class="desk-qm-item-left">${ICONS.settings}<span>Settings &amp; Users Managed</span></span>
+        </button>
+      </div>
+
+      <div class="desk-qm-group">
+        <span class="desk-qm-label">Data &amp; View</span>
+        <button type="button" class="desk-qm-item" id="deskFmImportBtn">
           <span class="desk-qm-item-left">${ICONS.upload}<span>Import CSV / ZIP</span></span>
         </button>
-        <button type="button" class="desk-qm-item" id="deskQmFindBtn">
+        <button type="button" class="desk-qm-item" id="deskFmFindBtn">
           <span class="desk-qm-item-left">${ICONS.search}<span>Find 1m Kaggle CSV</span></span>
         </button>
-        <button type="button" class="desk-qm-item" id="deskQmGuideBtn">
+        <button type="button" class="desk-qm-item" id="deskFmGuideBtn">
           <span class="desk-qm-item-left">${ICONS.help}<span>What is CSV?</span></span>
         </button>
-        <button type="button" class="desk-qm-item" id="deskQmExportBtn">
+        <button type="button" class="desk-qm-item" id="deskFmExportBtn">
           <span class="desk-qm-item-left">${ICONS.exportCsv}<span>Export Quant CSV</span></span>
         </button>
-      </div>
-
-      <div class="desk-qm-group">
-        <span class="desk-qm-label">Appearance &amp; Ambient Motion</span>
-        <button type="button" class="desk-qm-item" id="deskQmThemeBtn">
-          <span class="desk-qm-item-left"><span id="deskQmThemeIcon" style="display:inline-flex;">${ICONS.sun}</span><span id="deskQmThemeLabel">Switch to Light Frost</span></span>
+        <button type="button" class="desk-qm-item" id="deskFmOhlcBtn">
+          <span class="desk-qm-item-left">${ICONS.eyeSm}<span id="deskFmOhlcLabel">Show OHLC Overlay</span></span>
+          <span class="desk-qm-kbd" id="deskFmOhlcState">OFF</span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskFmThemeBtn">
+          <span class="desk-qm-item-left"><span id="deskFmThemeIcon" style="display:inline-flex;">${ICONS.moon}</span><span id="deskFmThemeLabel">Switch to Dark Theme</span></span>
         </button>
         <div class="desk-qm-seg" role="group" aria-label="Ambient Motion Speed">
-          <button type="button" class="desk-chip" data-qm-motion="ultra">Ultra</button>
-          <button type="button" class="desk-chip" data-qm-motion="gentle">Gentle</button>
-          <button type="button" class="desk-chip" data-qm-motion="off">Off</button>
-        </div>
-      </div>
-
-      <div class="desk-qm-group">
-        <span class="desk-qm-label">Replay Shortcuts</span>
-        <div class="desk-qm-diag" style="grid-template-columns:1fr;gap:3px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Play / Pause</span><span class="desk-qm-kbd">Space</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Step Candle</span><span class="desk-qm-kbd">← / →</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Timeframes</span><span class="desk-qm-kbd">1 – 6</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Draw Tools</span><span class="desk-qm-kbd">T H R L S I P B</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Crosshair / Magnet / Fit</span><span class="desk-qm-kbd">C / M / F</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Docks / Dismiss</span><span class="desk-qm-kbd">[ / ] / Esc</span></div>
+          <button type="button" class="desk-chip" data-fm-motion="ultra">Ultra</button>
+          <button type="button" class="desk-chip" data-fm-motion="gentle">Gentle</button>
+          <button type="button" class="desk-chip" data-fm-motion="off">Off</button>
         </div>
       </div>
 
       <div class="desk-qm-group">
         <span class="desk-qm-label">Isolated Web Diagnostics</span>
         <div class="desk-qm-diag">
-          <div class="desk-qm-stat"><span>Sync Status</span><strong id="deskQmDiagSync">Ready</strong></div>
+          <div class="desk-qm-stat"><span>Sync Status</span><strong id="deskFmDiagSync">Ready</strong></div>
           <div class="desk-qm-stat"><span>Namespace</span><strong>platform: web</strong></div>
-          <div class="desk-qm-stat"><span>Storage Keys</span><strong id="deskQmDiagKeys">0 web keys</strong></div>
-          <div class="desk-qm-stat"><span>Canvas / DPR</span><strong id="deskQmDiagDpr">--</strong></div>
-          <div class="desk-qm-stat" style="grid-column:1 / -1;"><span>Local Pending Queue</span><strong id="deskQmDiagPend">0 pending</strong></div>
+          <div class="desk-qm-stat"><span>Storage Keys</span><strong id="deskFmDiagKeys">0 web keys</strong></div>
+          <div class="desk-qm-stat"><span>Canvas / DPR</span><strong id="deskFmDiagDpr">--</strong></div>
+          <div class="desk-qm-stat" style="grid-column:1 / -1;"><span>Local Pending Queue</span><strong id="deskFmDiagPend">0 pending</strong></div>
         </div>
       </div>
     `;
 
-    // 3. Right Order & Risk Dock (Preserved Right Placement, Mode Switcher, Opt-In One-Click)
+    // 5. Right Order & Risk Dock
     const rightDock = document.createElement('aside');
     rightDock.className = 'desk-right-dock';
     rightDock.id = 'deskRightDock';
@@ -766,7 +836,7 @@
       </div>
     `;
 
-    // 4. Bottom Docked Panel (5 Tabs)
+    // 6. Bottom Docked Panel (5 Tabs)
     const bottomDock = document.createElement('section');
     bottomDock.className = 'desk-bottom-dock';
     bottomDock.id = 'deskBottomDock';
@@ -814,12 +884,14 @@
     tooltip.id = 'deskTooltipPortal';
     tooltip.setAttribute('role', 'tooltip');
     document.body.appendChild(tooltip);
-    document.body.appendChild(quickPopover);
 
     appRoot.insertBefore(topbar, appRoot.firstChild);
+    appRoot.insertBefore(specialBar, topbar.nextSibling);
     appRoot.appendChild(rail);
     appRoot.appendChild(rightDock);
     appRoot.appendChild(bottomDock);
+    appRoot.appendChild(circularFab);
+    appRoot.appendChild(fabMenu);
 
     // Relocate live DOM elements (preserves IDs & listeners)
     const headerLogoBtn = document.getElementById('headerLogoBtn');
@@ -857,23 +929,34 @@
       appRoot,
       chartViewport,
       topbar,
+      specialBar,
+      trialPill: specialBar.querySelector('#deskTrialPill'),
       rail,
-      quickPopover,
-      quickLauncherBtn: rail.querySelector('#deskQuickLauncherBtn'),
-      qmCloseBtn: quickPopover.querySelector('#deskQmCloseBtn'),
-      qmHeatmapBtn: quickPopover.querySelector('#deskQmHeatmapBtn'),
-      qmHeatmapLabel: quickPopover.querySelector('#deskQmHeatmapLabel'),
-      qmImportBtn: quickPopover.querySelector('#deskQmImportBtn'),
-      qmFindBtn: quickPopover.querySelector('#deskQmFindBtn'),
-      qmGuideBtn: quickPopover.querySelector('#deskQmGuideBtn'),
-      qmExportBtn: quickPopover.querySelector('#deskQmExportBtn'),
-      qmThemeBtn: quickPopover.querySelector('#deskQmThemeBtn'),
-      qmThemeIcon: quickPopover.querySelector('#deskQmThemeIcon'),
-      qmThemeLabel: quickPopover.querySelector('#deskQmThemeLabel'),
-      qmDiagSync: quickPopover.querySelector('#deskQmDiagSync'),
-      qmDiagKeys: quickPopover.querySelector('#deskQmDiagKeys'),
-      qmDiagDpr: quickPopover.querySelector('#deskQmDiagDpr'),
-      qmDiagPend: quickPopover.querySelector('#deskQmDiagPend'),
+      circularFab,
+      fabMenu,
+      fmCloseBtn: fabMenu.querySelector('#deskFmCloseBtn'),
+      fmDrawingsBtn: fabMenu.querySelector('#deskFmDrawingsBtn'),
+      fmOrderDockBtn: fabMenu.querySelector('#deskFmOrderDockBtn'),
+      fmPositionsBtn: fabMenu.querySelector('#deskFmPositionsBtn'),
+      fmReplayBtn: fabMenu.querySelector('#deskFmReplayBtn'),
+      fmSpecialBtn: fabMenu.querySelector('#deskFmSpecialBtn'),
+      fmHeatmapBtn: fabMenu.querySelector('#deskFmHeatmapBtn'),
+      fmHeatmapLabel: fabMenu.querySelector('#deskFmHeatmapLabel'),
+      fmSettingsBtn: fabMenu.querySelector('#deskFmSettingsBtn'),
+      fmImportBtn: fabMenu.querySelector('#deskFmImportBtn'),
+      fmFindBtn: fabMenu.querySelector('#deskFmFindBtn'),
+      fmGuideBtn: fabMenu.querySelector('#deskFmGuideBtn'),
+      fmExportBtn: fabMenu.querySelector('#deskFmExportBtn'),
+      fmOhlcBtn: fabMenu.querySelector('#deskFmOhlcBtn'),
+      fmOhlcLabel: fabMenu.querySelector('#deskFmOhlcLabel'),
+      fmOhlcState: fabMenu.querySelector('#deskFmOhlcState'),
+      fmThemeBtn: fabMenu.querySelector('#deskFmThemeBtn'),
+      fmThemeIcon: fabMenu.querySelector('#deskFmThemeIcon'),
+      fmThemeLabel: fabMenu.querySelector('#deskFmThemeLabel'),
+      fmDiagSync: fabMenu.querySelector('#deskFmDiagSync'),
+      fmDiagKeys: fabMenu.querySelector('#deskFmDiagKeys'),
+      fmDiagDpr: fabMenu.querySelector('#deskFmDiagDpr'),
+      fmDiagPend: fabMenu.querySelector('#deskFmDiagPend'),
       rightDock,
       bottomDock,
       tooltip,
@@ -889,7 +972,6 @@
       rplSpeedBtn: topbar.querySelector('#deskRplSpeedBtn'),
       rplCounter: topbar.querySelector('#deskRplCounter'),
       rplExitBtn: topbar.querySelector('#deskRplExitBtn'),
-      heatmapBtn: topbar.querySelector('#deskHeatmapBtn'),
       premiumBtn: topbar.querySelector('#deskPremiumBtn'),
       premiumLabel: topbar.querySelector('#deskPremiumLabel'),
       accountBtn: topbar.querySelector('#deskAccountBtn'),
@@ -964,8 +1046,79 @@
     return false;
   }
 
-  function bindTopbarEvents() {
-    const { UIController, ReplayEngine, HeatmapEngine, SpecialToolsEngine, SubscriptionEngine, AppState } = state.app;
+  function openUpgradeModal() {
+    const { SubscriptionEngine, SpecialToolsEngine } = state.app;
+    if (SubscriptionEngine && typeof SubscriptionEngine.openUpiModal === 'function') {
+      SubscriptionEngine.openUpiModal();
+      return;
+    }
+    if (SpecialToolsEngine && typeof SpecialToolsEngine.openPage === 'function') {
+      SpecialToolsEngine.openPage();
+    }
+  }
+
+  function handleSpecialFeatureClick(featureKey) {
+    const {
+      SubscriptionEngine,
+      HeatmapEngine,
+      BlindChartEngine,
+      PropFirmEngine,
+      LiveCandleEngine,
+      AppState,
+      UIController
+    } = state.app;
+
+    const unlocked = Boolean(SubscriptionEngine?.hasPremiumAccess?.());
+    if (!unlocked) {
+      openUpgradeModal();
+      return;
+    }
+
+    if (featureKey === 'heatmap') {
+      toggleHeatmap();
+    } else if (featureKey === 'blind') {
+      if (!BlindChartEngine) return;
+      if (BlindChartEngine.isActive()) BlindChartEngine.disable(false);
+      else BlindChartEngine.requestEnable();
+    } else if (featureKey === 'prop') {
+      if (PropFirmEngine && typeof PropFirmEngine.openSetupPage === 'function') {
+        PropFirmEngine.openSetupPage();
+      }
+    } else if (featureKey === 'live') {
+      if (!LiveCandleEngine) return;
+      if (!AppState.rawCandles?.length && !LiveCandleEngine.isEnabled()) {
+        UIController?.showToast?.('Import a CSV file first to enable Live Candle');
+        return;
+      }
+      if (LiveCandleEngine.isEnabled()) LiveCandleEngine.disable(false);
+      else LiveCandleEngine.enable();
+    }
+    state.sigs.special = '';
+    scheduleSync();
+  }
+
+  function toggleHeatmap() {
+    const { HeatmapEngine, AppState, UIController, SubscriptionEngine } = state.app;
+    if (!HeatmapEngine) return;
+    if (!SubscriptionEngine?.hasPremiumAccess?.() && !HeatmapEngine.isOpen) {
+      openUpgradeModal();
+      return;
+    }
+    if (HeatmapEngine.isOpen) {
+      HeatmapEngine.close();
+    } else {
+      if (!AppState.rawCandles.length) {
+        UIController.showToast('Import a CSV file first to open Heatmap');
+        return;
+      }
+      HeatmapEngine.open();
+    }
+    state.sigs.special = '';
+    scheduleSync();
+  }
+
+  function bindTopbarAndSpecialEvents() {
+    const { UIController, ReplayEngine, SpecialToolsEngine, SubscriptionEngine, AppState } = state.app;
     const e = state.els;
 
     if (e.brandWrap) {
@@ -1048,18 +1201,17 @@
       });
     }
 
-    if (e.heatmapBtn) {
-      e.heatmapBtn.addEventListener('click', toggleHeatmap);
-    }
-
     if (e.premiumBtn) {
       e.premiumBtn.addEventListener('click', () => {
         if (SubscriptionEngine?.isAdmin?.()) {
           SubscriptionEngine.openAdminModal();
           return;
         }
-        if (SpecialToolsEngine?.openPage) SpecialToolsEngine.openPage();
-        else if (SubscriptionEngine?.openUpiModal) SubscriptionEngine.openUpiModal();
+        if (SubscriptionEngine?.hasPremiumAccess?.() && SpecialToolsEngine?.openPage) {
+          SpecialToolsEngine.openPage();
+          return;
+        }
+        openUpgradeModal();
       });
     }
 
@@ -1067,6 +1219,30 @@
     if (e.settingsBtn) e.settingsBtn.addEventListener('click', () => UIController.openDrawer('settings'));
     if (e.toggleRightBtn) e.toggleRightBtn.addEventListener('click', () => toggleRightDock());
     if (e.toggleBottomBtn) e.toggleBottomBtn.addEventListener('click', () => toggleBottomDock());
+
+    if (e.specialBar) {
+      e.specialBar.addEventListener('click', (ev) => {
+        const featBtn = ev.target.closest('[data-sf-feature]');
+        if (featBtn) {
+          handleSpecialFeatureClick(featBtn.dataset.sfFeature);
+        }
+      });
+    }
+
+    if (e.trialPill) {
+      e.trialPill.addEventListener('click', () => {
+        if (SubscriptionEngine?.isAdmin?.()) {
+          SubscriptionEngine.openAdminModal();
+          return;
+        }
+        const accessType = SubscriptionEngine?.getAccessType ? SubscriptionEngine.getAccessType() : 'none';
+        if (accessType === 'paid' && SpecialToolsEngine?.openPage) {
+          SpecialToolsEngine.openPage();
+          return;
+        }
+        openUpgradeModal();
+      });
+    }
 
     if (e.installBtn) {
       e.installBtn.addEventListener('click', async () => {
@@ -1084,23 +1260,16 @@
     }
   }
 
-  function toggleHeatmap() {
-    const { HeatmapEngine, AppState, UIController } = state.app;
-    if (!HeatmapEngine) return;
-    if (HeatmapEngine.isOpen) {
-      HeatmapEngine.close();
-    } else {
-      if (!AppState.rawCandles.length) {
-        UIController.showToast('Import a CSV file first to open Heatmap');
-        return;
-      }
-      HeatmapEngine.open();
-    }
-    scheduleSync();
-  }
-
-  function bindRailAndQuickMenuEvents() {
-    const { AppState, UIController, DrawingEngine, CanvasEngine, PersistenceEngine } = state.app;
+  function bindRailAndFabEvents() {
+    const {
+      AppState,
+      UIController,
+      DrawingEngine,
+      CanvasEngine,
+      PersistenceEngine,
+      ReplayEngine,
+      SpecialToolsLiveEngine
+    } = state.app;
     const railScroll = document.getElementById('deskRailScroll');
     const rail = state.els.rail;
     const tip = state.els.tooltip;
@@ -1178,38 +1347,62 @@
       });
     }
 
-    if (e.quickLauncherBtn) {
-      e.quickLauncherBtn.addEventListener('click', (ev) => {
+    if (e.circularFab) {
+      e.circularFab.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        setQuickMenuOpen(!state.quickMenuOpen);
+        setFabMenuOpen(!state.fabMenuOpen);
       });
     }
-    if (e.qmCloseBtn) e.qmCloseBtn.addEventListener('click', () => setQuickMenuOpen(false));
-    if (e.qmHeatmapBtn) e.qmHeatmapBtn.addEventListener('click', () => { setQuickMenuOpen(false); toggleHeatmap(); });
-    if (e.qmImportBtn) e.qmImportBtn.addEventListener('click', () => { setQuickMenuOpen(false); document.getElementById('csvFileInput')?.click(); });
-    if (e.qmFindBtn) e.qmFindBtn.addEventListener('click', () => { setQuickMenuOpen(false); UIController.openCsvGuide({ focusFinder: true }); });
-    if (e.qmGuideBtn) e.qmGuideBtn.addEventListener('click', () => { setQuickMenuOpen(false); UIController.openCsvGuide(); });
-    if (e.qmExportBtn) {
-      e.qmExportBtn.addEventListener('click', () => {
-        setQuickMenuOpen(false);
-        UIController.openExportQuantModal();
+    if (e.fmCloseBtn) e.fmCloseBtn.addEventListener('click', () => setFabMenuOpen(false));
+    if (e.fmDrawingsBtn) e.fmDrawingsBtn.addEventListener('click', () => { setFabMenuOpen(false); UIController.openDrawer('drawings'); });
+    if (e.fmOrderDockBtn) e.fmOrderDockBtn.addEventListener('click', () => { setFabMenuOpen(false); toggleRightDock(); });
+    if (e.fmPositionsBtn) {
+      e.fmPositionsBtn.addEventListener('click', () => {
+        setFabMenuOpen(false);
+        toggleBottomDock(false);
+        setBottomTab('positions');
       });
     }
-    if (e.qmThemeBtn) {
-      e.qmThemeBtn.addEventListener('click', () => {
-        const next = AppState.settings.themeMode === 'light' ? 'dark' : 'light';
+    if (e.fmReplayBtn) e.fmReplayBtn.addEventListener('click', () => { setFabMenuOpen(false); ReplayEngine.toggle(); scheduleSync(); });
+    if (e.fmSpecialBtn) {
+      e.fmSpecialBtn.addEventListener('click', () => {
+        setFabMenuOpen(false);
+        if (SpecialToolsLiveEngine && typeof SpecialToolsLiveEngine.handleEntryClick === 'function') {
+          SpecialToolsLiveEngine.handleEntryClick();
+        } else {
+          openUpgradeModal();
+        }
+      });
+    }
+    if (e.fmHeatmapBtn) e.fmHeatmapBtn.addEventListener('click', () => { setFabMenuOpen(false); toggleHeatmap(); });
+    if (e.fmSettingsBtn) e.fmSettingsBtn.addEventListener('click', () => { setFabMenuOpen(false); UIController.openDrawer('settings'); });
+    if (e.fmImportBtn) e.fmImportBtn.addEventListener('click', () => { setFabMenuOpen(false); document.getElementById('csvFileInput')?.click(); });
+    if (e.fmFindBtn) e.fmFindBtn.addEventListener('click', () => { setFabMenuOpen(false); UIController.openCsvGuide({ focusFinder: true }); });
+    if (e.fmGuideBtn) e.fmGuideBtn.addEventListener('click', () => { setFabMenuOpen(false); UIController.openCsvGuide(); });
+    if (e.fmExportBtn) e.fmExportBtn.addEventListener('click', () => { setFabMenuOpen(false); UIController.openExportQuantModal(); });
+    if (e.fmOhlcBtn) {
+      e.fmOhlcBtn.addEventListener('click', () => {
+        state.layout.showOhlc = !state.layout.showOhlc;
+        applyOhlcVisibility();
+        saveLayout();
+        UIController.showToast(state.layout.showOhlc ? 'OHLC overlay shown' : 'OHLC overlay hidden', 1500);
+      });
+    }
+    if (e.fmThemeBtn) {
+      e.fmThemeBtn.addEventListener('click', () => {
+        const next = AppState.settings.themeMode === 'dark' ? 'light' : 'dark';
         if (typeof UIController.setThemeMode === 'function') {
           UIController.setThemeMode(next);
         }
-        syncQuickMenuThemeLabel();
+        syncFabMenuThemeLabel();
         scheduleSync();
       });
     }
-    if (e.quickPopover) {
-      e.quickPopover.addEventListener('click', (ev) => {
-        const motionBtn = ev.target.closest('[data-qm-motion]');
+    if (e.fabMenu) {
+      e.fabMenu.addEventListener('click', (ev) => {
+        const motionBtn = ev.target.closest('[data-fm-motion]');
         if (!motionBtn) return;
-        const mode = motionBtn.dataset.qmMotion;
+        const mode = motionBtn.dataset.fmMotion;
         if (!VALID_MOTION_MODES.includes(mode)) return;
         state.layout.motionMode = mode;
         applyMotionMode();
@@ -1218,15 +1411,15 @@
     }
 
     document.addEventListener('pointerdown', (ev) => {
-      if (!state.quickMenuOpen) return;
-      if (e.quickPopover && e.quickPopover.contains(ev.target)) return;
-      if (e.quickLauncherBtn && e.quickLauncherBtn.contains(ev.target)) return;
-      setQuickMenuOpen(false);
+      if (!state.fabMenuOpen) return;
+      if (e.fabMenu && e.fabMenu.contains(ev.target)) return;
+      if (e.circularFab && e.circularFab.contains(ev.target)) return;
+      setFabMenuOpen(false);
     });
 
     if (tip && rail) {
       rail.addEventListener('pointerover', (ev) => {
-        if (state.quickMenuOpen) return;
+        if (state.fabMenuOpen) return;
         const btn = ev.target.closest('.desk-rail-btn');
         if (!btn) return;
         const rect = btn.getBoundingClientRect();
@@ -1430,7 +1623,6 @@
       });
     }
 
-    // Opt-in safety guard: when One-Click is OFF, intercept Buy/Sell click and require confirmation tap
     if (e.orderTicketHost) {
       e.orderTicketHost.addEventListener('click', (ev) => {
         const btn = ev.target.closest('#mt5BuyBtn, #mt5SellBtn');
@@ -1855,8 +2047,8 @@
   }
 
   function handleEscapeKey() {
-    if (state.quickMenuOpen) {
-      setQuickMenuOpen(false);
+    if (state.fabMenuOpen) {
+      setFabMenuOpen(false);
       return;
     }
     const {
@@ -2032,7 +2224,7 @@
     };
     const onChange = () => {
       requestCanvasResize();
-      if (state.quickMenuOpen) syncQuickMenuDiagnostics();
+      if (state.fabMenuOpen) syncFabMenuDiagnostics();
       bind();
     };
     bind();
@@ -2048,6 +2240,13 @@
       state.deferredInstallPrompt = null;
       if (state.els.installBtn) state.els.installBtn.style.display = 'none';
       state.app.UIController?.showToast?.('FxFine Replay installed as desktop app', 2200, 'success');
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (state.trialTimer !== null) {
+        clearInterval(state.trialTimer);
+        state.trialTimer = null;
+      }
     });
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
@@ -2101,13 +2300,24 @@
       }
       const hmPage = document.getElementById('heatmapPage');
       if (hmPage) {
-        new MutationObserver(() => scheduleSync()).observe(hmPage, { attributes: true, attributeFilter: ['class'] });
+        new MutationObserver(() => {
+          state.sigs.special = '';
+          scheduleSync();
+        }).observe(hmPage, { attributes: true, attributeFilter: ['class'] });
       }
       new MutationObserver(() => {
         state.sigs.bottom = '';
-        syncQuickMenuThemeLabel();
+        syncFabMenuThemeLabel();
         scheduleSync();
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    if (state.trialTimer === null) {
+      state.trialTimer = setInterval(() => {
+        state.sigs.special = '';
+        state.sigs.topbar = '';
+        scheduleSync();
+      }, TRIAL_REFRESH_MS);
     }
   }
 
@@ -2128,8 +2338,7 @@
     if (sig === state.sigs.topbar) return;
     state.sigs.topbar = sig;
 
-    if (e.heatmapBtn) e.heatmapBtn.classList.toggle('active', hmOpen);
-    if (e.qmHeatmapLabel) e.qmHeatmapLabel.textContent = hmOpen ? 'Close Liquidity Heatmap' : 'Open Liquidity Heatmap';
+    if (e.fmHeatmapLabel) e.fmHeatmapLabel.textContent = hmOpen ? 'Close Liquidity Heatmap' : 'Liquidity Heatmap';
 
     if (e.premiumBtn && e.premiumLabel) {
       e.premiumBtn.classList.toggle('is-active-pro', hasPro && !isAdmin);
@@ -2144,7 +2353,52 @@
       e.accountName.textContent = userName;
     }
 
-    if (state.quickMenuOpen) syncQuickMenuDiagnostics();
+    if (state.fabMenuOpen) syncFabMenuDiagnostics();
+  }
+
+  function syncSpecialBar() {
+    const { SubscriptionEngine, HeatmapEngine, BlindChartEngine, AppState, LiveCandleEngine } = state.app;
+    const e = state.els;
+    if (!e.specialBar) return;
+
+    const isAdmin = Boolean(SubscriptionEngine?.isAdmin?.());
+    const hasPro = Boolean(SubscriptionEngine?.hasPremiumAccess?.());
+    const accessType = SubscriptionEngine?.getAccessType ? SubscriptionEngine.getAccessType() : 'none';
+    const remShort = SubscriptionEngine?.getRemainingShortLabel ? String(SubscriptionEngine.getRemainingShortLabel()) : '';
+    const hmOn = Boolean(HeatmapEngine?.isOpen);
+    const blindOn = Boolean(BlindChartEngine?.isActive?.());
+    const propOn = Boolean(AppState?.specialTools?.propFirm?.enabled);
+    const liveOn = Boolean(LiveCandleEngine?.isEnabled?.());
+
+    const sig = `${isAdmin}|${hasPro}|${accessType}|${remShort}|${hmOn}|${blindOn}|${propOn}|${liveOn}`;
+    if (sig === state.sigs.special) return;
+    state.sigs.special = sig;
+
+    const activeMap = { heatmap: hmOn, blind: blindOn, prop: propOn, live: liveOn };
+    e.specialBar.querySelectorAll('[data-sf-feature]').forEach((btn) => {
+      const key = btn.dataset.sfFeature;
+      const locked = !hasPro;
+      const active = !locked && Boolean(activeMap[key]);
+      btn.classList.toggle('locked', locked);
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    if (e.trialPill) {
+      e.trialPill.classList.remove('pro', 'locked');
+      if (isAdmin) {
+        e.trialPill.classList.add('pro');
+        e.trialPill.textContent = 'Users Hub · Lifetime';
+      } else if (accessType === 'paid') {
+        e.trialPill.classList.add('pro');
+        e.trialPill.textContent = remShort ? `PRO · ${remShort}` : 'PRO Active';
+      } else if (accessType === 'trial') {
+        e.trialPill.textContent = remShort ? `3d Trial · ${remShort}` : '3d Trial Active';
+      } else {
+        e.trialPill.classList.add('locked');
+        e.trialPill.textContent = 'Unlock PRO · ₹99';
+      }
+    }
   }
 
   function syncReplay() {
@@ -2292,8 +2546,8 @@
       if (e.dualPreviewRow) {
         if (longPrev && shortPrev) {
           e.dualPreviewRow.innerHTML = `
-            <span class="desk-num" style="color:#34D399;">B: SL ${fmtPx(longPrev.slPrice)} / TP ${fmtPx(longPrev.tpPrice)}</span>
-            <span class="desk-num" style="color:#F87171;">S: SL ${fmtPx(shortPrev.slPrice)} / TP ${fmtPx(shortPrev.tpPrice)}</span>
+            <span class="desk-num" style="color:var(--desk-buy-text);">B: SL ${fmtPx(longPrev.slPrice)} / TP ${fmtPx(longPrev.tpPrice)}</span>
+            <span class="desk-num" style="color:var(--desk-sell-text);">S: SL ${fmtPx(shortPrev.slPrice)} / TP ${fmtPx(shortPrev.tpPrice)}</span>
           `;
         } else {
           e.dualPreviewRow.innerHTML = '<span class="desk-num" style="color:var(--desk-text-dim);">Load CSV for live risk preview</span>';
@@ -2570,7 +2824,7 @@
                 <div class="desk-ds-row-sub">${esc(entry.fileName || 'CSV')} · ${Number(entry.barCount || 0).toLocaleString()} bars · ${drwCnt} drw${cutTag}</div>
               </div>
               ${isActive
-                ? '<span class="desk-dock-badge" style="color:#60A5FA;">Active</span>'
+                ? '<span class="desk-dock-badge" style="color:var(--desk-accent-text);">Active</span>'
                 : `<button type="button" class="desk-mini-btn" data-desk-switch-ds="${esc(entry.id)}">${entry.hasCompactCandles ? 'Switch' : 'Open'}</button>`}
             </div>
           `;
@@ -2634,7 +2888,7 @@
 
     const bar = TradingEngine.getCurrentMarketBar();
     const metrics = TradingEngine.getAccountMetrics();
-    const theme = AppState.settings.themeMode === 'light' ? 'light' : 'dark';
+    const theme = AppState.settings.themeMode === 'dark' ? 'dark' : 'light';
     const drawerIsTrading = UIController.currentDrawer === 'trading';
 
     let bodySig = '';
@@ -2753,6 +3007,7 @@
     if (!state.initialized || !state.app) return;
     try {
       syncTopbar();
+      syncSpecialBar();
       syncReplay();
       syncRail();
       syncRightDock();
@@ -2809,13 +3064,14 @@
     if (app.AppState) app.AppState.mt5QuickTradeActive = true;
 
     state.initialized = true;
+    applyOhlcVisibility();
     applyMotionMode();
     applyLayoutVars();
     updateResponsiveClasses();
     syncOrderModeUI();
     syncOneClickUI();
-    bindTopbarEvents();
-    bindRailAndQuickMenuEvents();
+    bindTopbarAndSpecialEvents();
+    bindRailAndFabEvents();
     bindRightDockEvents();
     bindBottomDockEvents();
     bindResizers();
