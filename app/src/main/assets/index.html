@@ -10949,8 +10949,8 @@
               AppState.needsRender = false;
               try {
                 this.render();
-              } catch (_) {
-                // Keep render loop alive if transient layout occurs
+              } catch (err) {
+                console.warn('[FxFine][Canvas] Render frame warning:', err && err.message ? err.message : err);
               }
             }
           };
@@ -10961,7 +10961,7 @@
           const viewport = document.getElementById('chartViewport');
           if (!viewport || !this.canvas) return;
           const rect = viewport.getBoundingClientRect();
-          const dpr = Math.min(window.devicePixelRatio || 1, 3);
+          const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 4));
           const w = Math.max(1, Math.floor(rect.width));
           const h = Math.max(1, Math.floor(rect.height));
           const targetW = Math.max(1, Math.round(w * dpr));
@@ -11002,7 +11002,8 @@
           AppState.needsRender = false;
           try {
             this.render();
-          } catch (_) {
+          } catch (err) {
+            console.warn('[FxFine][Canvas] Immediate render warning:', err && err.message ? err.message : err);
             AppState.needsRender = true;
           }
         },
@@ -11145,8 +11146,8 @@
           let span = maxP - minP;
           if (span <= 0) span = Math.max(maxP * 0.01, 0.0001);
 
-          const padTop = span * 0.12;
-          const padBottom = span * (AppState.settings.showVolume ? 0.22 : 0.12);
+          const padTop = span * 0.13;
+          const padBottom = span * (AppState.settings.showVolume ? 0.24 : 0.14);
           AppState.priceMin = minP - padBottom;
           AppState.priceMax = maxP + padTop;
         },
@@ -11248,9 +11249,11 @@
         computeLockedPriceStep(priceSpan, plotHeightCss) {
           const safeSpan = Math.max(1e-8, priceSpan);
           const safeH = Math.max(60, plotHeightCss);
-          const targetCssPx = 82.5;
+          const targetCssPx = Math.max(84, Math.min(112, safeH / 7));
+          const minGapPx = 64;
+          const maxGapPx = 136;
           const idealStep = (targetCssPx / safeH) * safeSpan;
-          const baseExp = Math.floor(Math.log10(idealStep));
+          const baseExp = Math.floor(Math.log10(Math.max(1e-12, idealStep)));
           const mantissas = [1, 2, 2.5, 5];
 
           let bestInRange = null;
@@ -11258,67 +11261,63 @@
           let bestAny = idealStep;
           let bestAnyDist = Infinity;
 
-          for (let e = baseExp - 2; e <= baseExp + 2; e++) {
+          for (let e = baseExp - 2; e <= baseExp + 3; e++) {
             const pow10 = Math.pow(10, e);
             for (let i = 0; i < mantissas.length; i++) {
               const cand = mantissas[i] * pow10;
               if (!Number.isFinite(cand) || cand <= 0) continue;
               const pxGap = (cand / safeSpan) * safeH;
               const dist = Math.abs(pxGap - targetCssPx);
-              if (pxGap >= 55 && pxGap <= 110) {
-                if (dist < bestInDist) {
-                  bestInDist = dist;
-                  bestInRange = cand;
-                }
+              if (pxGap >= minGapPx && pxGap <= maxGapPx && dist < bestInDist) {
+                bestInDist = dist;
+                bestInRange = cand;
               }
-              if (dist < bestAnyDist) {
+              if (pxGap >= minGapPx && dist < bestAnyDist) {
                 bestAnyDist = dist;
                 bestAny = cand;
               }
             }
           }
-          return Math.max(1e-8, bestInRange !== null ? bestInRange : bestAny);
+          const resolved = bestInRange !== null ? bestInRange : bestAny;
+          const maxTicks = Math.max(2, Math.min(16, Math.floor(safeH / minGapPx)));
+          const minSafeStep = safeSpan / maxTicks;
+          return Math.max(1e-8, resolved, minSafeStep);
         },
 
         computeLockedBarStep(stepCss) {
           const safeStep = Math.max(0.25, stepCss);
           if (safeStep >= 140) return 1;
-          const targetPx = 105;
+          const minGapPx = 92;
+          const maxGapPx = 185;
+          const targetPx = 130;
           const idealBars = targetPx / safeStep;
           const baseExp = Math.floor(Math.log10(Math.max(1, idealBars)));
-          const mults = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
+          const mults = [1, 2, 2.5, 5];
 
           let bestInRange = null;
           let bestInDist = Infinity;
-          let bestAny = Math.max(1, Math.round(idealBars));
-          let bestAnyDist = Infinity;
+          let bestMinSafe = null;
+          let bestMinSafeDist = Infinity;
 
-          for (let e = Math.max(0, baseExp - 1); e <= baseExp + 2; e++) {
+          for (let e = Math.max(0, baseExp - 1); e <= baseExp + 3; e++) {
             const pow10 = Math.pow(10, e);
             for (let i = 0; i < mults.length; i++) {
               const cand = Math.max(1, Math.round(mults[i] * pow10));
               const pxGap = cand * safeStep;
               const dist = Math.abs(pxGap - targetPx);
-              if (pxGap >= 70 && pxGap <= 140) {
-                if (dist < bestInDist) {
-                  bestInDist = dist;
-                  bestInRange = cand;
-                }
+              if (pxGap >= minGapPx && pxGap <= maxGapPx && dist < bestInDist) {
+                bestInDist = dist;
+                bestInRange = cand;
               }
-              if (dist < bestAnyDist) {
-                bestAnyDist = dist;
-                bestAny = cand;
+              if (pxGap >= minGapPx && dist < bestMinSafeDist) {
+                bestMinSafeDist = dist;
+                bestMinSafe = cand;
               }
             }
           }
           if (bestInRange !== null) return bestInRange;
-
-          const minBars = Math.max(1, Math.ceil(70 / safeStep));
-          const maxBars = Math.max(minBars, Math.floor(140 / safeStep));
-          if (minBars * safeStep <= 140) {
-            return Math.max(minBars, Math.min(maxBars, Math.round(idealBars)));
-          }
-          return bestAny;
+          if (bestMinSafe !== null) return bestMinSafe;
+          return Math.max(1, Math.ceil(minGapPx / safeStep));
         },
 
         formatPrice(price) {
@@ -12889,15 +12888,19 @@
           ctx.rect(0, 0, plotWPx, plotHPx);
           ctx.clip();
 
-          // 2. Zoom-Locked Gridlines (Horizontal [55px, 110px], Vertical [70px, 140px], Batched)
+          // 2. Zoom-Locked Adaptive Gridlines (strict min pixel gap prevents merging on zoom-out & 4K HiDPI)
+          const minHorzGapPx = Math.round(62 * dpr);
+          const minVertGapPx = Math.round(90 * dpr);
           if (s.horzGridEnabled !== false && priceStep > 0 && tickCount > 0) {
-            ctx.fillStyle = this.hexToRgba(s.horzGridColor || pal.defaultGrid, s.horzGridOpacity ?? (pal.isLightTheme ? 0.75 : 0.55));
+            ctx.fillStyle = this.hexToRgba(s.horzGridColor || pal.defaultGrid, Math.min(0.65, s.horzGridOpacity ?? (pal.isLightTheme ? 0.55 : 0.42)));
             ctx.beginPath();
+            let lastHorzYPx = -Infinity;
             for (let k = 0; k < tickCount; k++) {
               const p = (firstTickMult + k) * priceStep;
               const yPx = priceToPxY(p);
-              if (yPx >= 0 && yPx < plotHPx) {
+              if (yPx >= 0 && yPx < plotHPx && (yPx - lastHorzYPx >= minHorzGapPx)) {
                 ctx.rect(0, yPx, plotWPx, 1);
+                lastHorzYPx = yPx;
               }
             }
             ctx.fill();
@@ -12906,14 +12909,16 @@
           const stepCss = stepPxFloat / Math.max(1, dpr);
           const barStep = this.computeLockedBarStep(stepCss);
           if (s.vertGridEnabled !== false && candles.length > 0 && endIdx >= startIdx) {
-            ctx.fillStyle = this.hexToRgba(s.vertGridColor || pal.defaultGrid, s.vertGridOpacity ?? (pal.isLightTheme ? 0.75 : 0.55));
+            ctx.fillStyle = this.hexToRgba(s.vertGridColor || pal.defaultGrid, Math.min(0.65, s.vertGridOpacity ?? (pal.isLightTheme ? 0.55 : 0.42)));
             ctx.beginPath();
             const firstTimeIdx = Math.floor(startIdx / barStep) * barStep;
+            let lastVertXPx = -Infinity;
             for (let i = firstTimeIdx; i <= endIdx; i += barStep) {
               if (i < 0 || i >= candles.length) continue;
               const xPx = Math.round(bar0PxFloat + i * stepPxFloat);
-              if (xPx >= 0 && xPx < plotWPx) {
+              if (xPx >= 0 && xPx < plotWPx && (xPx - lastVertXPx >= minVertGapPx)) {
                 ctx.rect(xPx, 0, 1, plotHPx);
+                lastVertXPx = xPx;
               }
             }
             ctx.fill();
@@ -13429,12 +13434,18 @@
             ctx.fillStyle = pal.axisText;
 
             const ty = plotHeightCss + timeAxisHeight * 0.5 + 1;
+            let lastLabelRightCss = -Infinity;
             for (let i = firstTimeIdx; i <= endIdx; i += barStep) {
               if (i < 0 || i >= candles.length) continue;
               const x = (bar0PxFloat + i * stepPxFloat) / dpr;
-              if (x > 26 && x < plotWidthCss - 26) {
+              if (x > 28 && x < plotWidthCss - 28) {
                 const label = this.formatDisplayTimeLabel(candles[i].time, tfSec, false, i);
-                ctx.fillText(label, x, ty);
+                const labelW = ctx.measureText(label).width;
+                const labelLeft = x - labelW * 0.5;
+                if (labelLeft >= lastLabelRightCss + 16) {
+                  ctx.fillText(label, x, ty);
+                  lastLabelRightCss = x + labelW * 0.5;
+                }
               }
             }
 
@@ -14543,8 +14554,14 @@
             AppState.isUserZooming = true;
             AppState.manualScrollActive = true;
             AppState.lockToLatest = false;
+            const dpr = AppState.layout.dpr || 1;
+            const anchorX = AppState.layout.plotWidth * 0.5;
+            const anchorBar = CanvasEngine.xToBarIndex(anchorX);
             const scale = Math.exp(-totalDx * 0.006);
-            AppState.barSpacing = CanvasEngine.clampBarSpacing(this.startBarSpacing * scale);
+            const nextSpacing = CanvasEngine.clampBarSpacing(this.startBarSpacing * scale);
+            AppState.barSpacing = nextSpacing;
+            const effSpacing = Math.max(0.5, CanvasEngine.getStepPxFloat() / dpr);
+            AppState.rightBarIndex = anchorBar + (AppState.layout.plotWidth - anchorX) / effSpacing;
             this.clampPan();
             UIController.updateJumpLatestVisibility();
             CanvasEngine.requestRender();
@@ -14606,9 +14623,20 @@
         clampPan() {
           const len = AppState.candles.length;
           if (!len) return;
-          const minRight = 1.5;
-          const effSpacing = Math.max(1.5, CanvasEngine.getStepPxFloat() / (AppState.layout.dpr || 1));
-          const maxRight = len + (AppState.layout.plotWidth / effSpacing) * 0.45;
+          const dpr = AppState.layout.dpr || 1;
+          const effSpacing = Math.max(0.5, CanvasEngine.getStepPxFloat() / dpr);
+          const visibleBars = Math.max(1, AppState.layout.plotWidth / effSpacing);
+          if (len <= visibleBars * 0.92) {
+            // Keep short/zoomed-out datasets comfortably centered inside the plot area instead of glued/clipped to an edge
+            const padBars = Math.max(2, (visibleBars - (len - 1)) * 0.5);
+            const minRight = Math.max(len - 1 + 1, len - 1 + padBars * 0.5);
+            const maxRight = len - 1 + padBars * 1.5;
+            AppState.rightBarIndex = Math.max(minRight, Math.min(maxRight, AppState.rightBarIndex));
+            return;
+          }
+          const minKeepBars = Math.max(2, Math.min(len - 1, visibleBars * 0.14));
+          const minRight = Math.min(len - 1, minKeepBars);
+          const maxRight = (len - 1) + Math.min(visibleBars * 0.55, Math.max(4, visibleBars * 0.35));
           AppState.rightBarIndex = Math.max(minRight, Math.min(maxRight, AppState.rightBarIndex));
         },
 
@@ -16078,13 +16106,21 @@
           AppState.isUserZooming = true;
           AppState.manualScrollActive = true;
           AppState.lockToLatest = false;
+          const dpr = AppState.layout.dpr || 1;
           const pt = this.getCanvasCoords(e.clientX, e.clientY);
-          const anchorBar = CanvasEngine.xToBarIndex(pt.x);
-          const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
-          const nextSpacing = CanvasEngine.stepBarSpacing(AppState.barSpacing, zoomFactor);
-          AppState.barSpacing = nextSpacing;
-          AppState.rightBarIndex = anchorBar + (AppState.layout.plotWidth - pt.x) / nextSpacing;
-          this.clampPan();
+          const plotW = Math.max(40, AppState.layout.plotWidth || 40);
+          const anchorX = (pt.x >= 0 && pt.x <= plotW) ? pt.x : plotW * 0.5;
+          const anchorBar = CanvasEngine.xToBarIndex(anchorX);
+          const prevSpacing = AppState.barSpacing;
+          const clampedDelta = Math.max(-120, Math.min(120, Number(e.deltaY) || 0));
+          const zoomFactor = Math.exp(-clampedDelta * 0.0022);
+          const nextSpacing = CanvasEngine.stepBarSpacing(prevSpacing, zoomFactor);
+          if (Math.abs(nextSpacing - prevSpacing) > 1e-6) {
+            AppState.barSpacing = nextSpacing;
+            const effSpacing = Math.max(0.5, CanvasEngine.getStepPxFloat() / dpr);
+            AppState.rightBarIndex = anchorBar + (plotW - anchorX) / effSpacing;
+            this.clampPan();
+          }
           AppState.isUserZooming = false;
           UIController.updateJumpLatestVisibility();
           CanvasEngine.requestRender();
@@ -16094,7 +16130,7 @@
 
       /* ==================== MODULE 8: BAR REPLAY ENGINE (PHASE 3) ==================== */
       const ReplayEngine = {
-        SPEEDS: [0.5, 1, 2, 3, 5],
+        SPEEDS: [1, 2, 5, 10],
         cutHitState: null,
 
         toggle() {
@@ -16382,6 +16418,9 @@
             LiveCandleEngine.onBarStep(revealedBar);
           }
           TradingEngine.onBarRevealed(revealedBar);
+          if (typeof window !== 'undefined' && window.FxFineDesktopWeb && typeof window.FxFineDesktopWeb.onBarRevealed === 'function') {
+            window.FxFineDesktopWeb.onBarRevealed(revealedBar);
+          }
 
           document.getElementById('barCountMeta').textContent = `${AppState.candles.length.toLocaleString()} bars`;
           UIController.updateJumpLatestVisibility();
@@ -16493,7 +16532,7 @@
         startTimer() {
           this.stopTimer();
           if (!AppState?.replay) return;
-          const intervalMs = Math.max(100, Math.round(1000 / Math.max(0.25, AppState.replay.speed || 1)));
+          const intervalMs = Math.max(80, Math.round(1000 / Math.max(0.5, AppState.replay.speed || 1)));
           AppState.replay.timerId = setInterval(() => {
             if (!AppState?.replay?.active || !AppState?.replay?.playing) {
               this.stopTimer();
@@ -33095,7 +33134,7 @@ timestamp,open,high,low,close,volume
           const viewport = document.getElementById('heatmapViewport');
           if (!viewport || !this.canvas) return;
           const rect = viewport.getBoundingClientRect();
-          const dpr = Math.min(window.devicePixelRatio || 1, 3);
+          const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 4));
           const w = Math.max(1, Math.floor(rect.width));
           const h = Math.max(1, Math.floor(rect.height));
           const targetW = Math.max(1, Math.round(w * dpr));

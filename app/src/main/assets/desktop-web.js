@@ -1,20 +1,28 @@
 /* ============================================================================
  * FxFine Replay — Dedicated PC / Laptop Desktop Web Terminal Controller
- * Repositioning, docking, tooltips, resizable panes, PWA install, drag-and-drop,
- * and keyboard shortcuts wired directly to existing core engines (zero math changes).
+ * Exness-grade borderless liquid-glass layout, always-visible Replay controls,
+ * bottom-left quick launcher, opt-in One-Click execution, real Web-scoped
+ * Pending Limit/Stop orders, Risk Calculator, 5-tab workspace dock, dynamic
+ * viewport/DPR adaptation, and strict platform='web' isolation.
+ * Zero trading math or backend logic changes.
  * ============================================================================ */
 (function () {
   'use strict';
 
   const LAYOUT_STORAGE_KEY = 'fxFine_web_desktop_layout_v1';
+  const PENDING_ORDERS_KEY = 'fxFine_web_pending_orders_v1';
   const MIN_RIGHT_W = 300;
-  const MAX_RIGHT_W = 420;
+  const MAX_RIGHT_W = 430;
   const DEFAULT_RIGHT_W = 344;
   const MIN_BOTTOM_H = 160;
-  const MAX_BOTTOM_H = 420;
-  const DEFAULT_BOTTOM_H = 244;
+  const MAX_BOTTOM_H = 440;
+  const DEFAULT_BOTTOM_H = 236;
   const LOT_PRESETS = [0.01, 0.05, 0.1, 0.5, 1.0];
   const LEV_PRESETS = [1, 10, 20, 30, 50, 100, 150, 200, 300, 400, 500, 1000, 2000];
+  const VALID_TABS = ['positions', 'pending', 'history', 'stats', 'dataset'];
+  const VALID_ORDER_MODES = ['market', 'pending', 'risk'];
+  const VALID_MOTION_MODES = ['ultra', 'gentle', 'off'];
+  const ARM_TIMEOUT_MS = 3200;
 
   const ICONS = {
     upload: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
@@ -31,10 +39,14 @@
     crown: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20L19 7l-4.5 5L12 4l-2.5 8L5 7l-3 11z"/></svg>',
     settings: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     install: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    exportCsv: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>',
     panelRight: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>',
     panelBottom: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>',
     chevDown: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
     chevUp: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
+    gridMenu: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>',
+    sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>',
+    moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
     crosshair: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="3"/></svg>',
     magnet: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15V4h4v11a2 2 0 1 0 4 0V4h4v11a6 6 0 0 1-12 0z"/><line x1="6" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="18" y2="8"/></svg>',
     trendline: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><line x1="6.8" y1="16.4" x2="17.2" y2="7.6"/></svg>',
@@ -90,17 +102,35 @@
     ]
   ];
 
+  const PENDING_TYPES = {
+    buy_limit: { label: 'Buy Limit', side: 'long' },
+    sell_limit: { label: 'Sell Limit', side: 'short' },
+    buy_stop: { label: 'Buy Stop', side: 'long' },
+    sell_stop: { label: 'Sell Stop', side: 'short' }
+  };
+
   const state = {
     app: null,
     initialized: false,
     syncRaf: null,
     deferredInstallPrompt: null,
+    quickMenuOpen: false,
+    armedSide: null,
+    armTimer: null,
+    armedBypass: false,
+    pendingOrders: [],
+    riskCalcLastLots: null,
+    dprMediaQuery: null,
+    resizeObserver: null,
     layout: {
       rightWidth: DEFAULT_RIGHT_W,
       bottomHeight: DEFAULT_BOTTOM_H,
       rightCollapsed: false,
       bottomCollapsed: false,
-      bottomTab: 'positions'
+      bottomTab: 'positions',
+      orderMode: 'market',
+      oneClickEnabled: false,
+      motionMode: 'ultra'
     },
     sigs: {
       topbar: '',
@@ -109,7 +139,10 @@
       risk: '',
       rightPos: '',
       bottom: '',
-      tabs: ''
+      tabs: '',
+      orderMode: '',
+      oneClick: '',
+      pendingBadge: ''
     },
     els: {},
     clearConfirmUntil: 0,
@@ -132,6 +165,16 @@
     return Math.max(min, Math.min(max, Math.round(n)));
   }
 
+  function activeEmail() {
+    const raw = state.app?.AppState?.auth?.email || '';
+    return String(raw).trim().toLowerCase() || 'guest';
+  }
+
+  function hasLoadedCsv() {
+    const app = state.app;
+    return Boolean(app && app.AppState && Array.isArray(app.AppState.fullCandles) && app.AppState.fullCandles.length > 0);
+  }
+
   function loadLayout() {
     try {
       const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
@@ -142,9 +185,10 @@
           state.layout.bottomHeight = clamp(parsed.bottomHeight, MIN_BOTTOM_H, MAX_BOTTOM_H, DEFAULT_BOTTOM_H);
           state.layout.rightCollapsed = Boolean(parsed.rightCollapsed);
           state.layout.bottomCollapsed = Boolean(parsed.bottomCollapsed);
-          if (['positions', 'history', 'stats', 'dataset'].includes(parsed.bottomTab)) {
-            state.layout.bottomTab = parsed.bottomTab;
-          }
+          state.layout.oneClickEnabled = Boolean(parsed.oneClickEnabled);
+          if (VALID_TABS.includes(parsed.bottomTab)) state.layout.bottomTab = parsed.bottomTab;
+          if (VALID_ORDER_MODES.includes(parsed.orderMode)) state.layout.orderMode = parsed.orderMode;
+          if (VALID_MOTION_MODES.includes(parsed.motionMode)) state.layout.motionMode = parsed.motionMode;
           return;
         }
       }
@@ -152,10 +196,9 @@
       console.warn('[FxFineDesktopWeb] Failed to load layout preferences:', err && err.message ? err.message : err);
     }
 
-    // Default collapsed on very narrow preview windows so the chart viewport stays unobstructed
-    if (typeof window !== 'undefined' && window.innerWidth < 960) {
+    if (typeof window !== 'undefined' && window.innerWidth < 1040) {
       state.layout.rightCollapsed = true;
-      state.layout.bottomCollapsed = true;
+      state.layout.bottomCollapsed = window.innerWidth < 860;
     }
   }
 
@@ -164,6 +207,69 @@
       localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(state.layout));
     } catch (err) {
       console.warn('[FxFineDesktopWeb] Failed to persist layout preferences:', err && err.message ? err.message : err);
+    }
+  }
+
+  function loadPendingOrders() {
+    try {
+      const raw = localStorage.getItem(PENDING_ORDERS_KEY);
+      if (!raw) {
+        state.pendingOrders = [];
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        state.pendingOrders = parsed.filter((o) => (
+          o &&
+          typeof o === 'object' &&
+          o.id &&
+          Object.prototype.hasOwnProperty.call(PENDING_TYPES, o.type) &&
+          Number.isFinite(Number(o.triggerPrice)) &&
+          Number(o.triggerPrice) > 0 &&
+          Number.isFinite(Number(o.lots)) &&
+          Number(o.lots) > 0
+        ));
+      } else {
+        state.pendingOrders = [];
+      }
+    } catch (err) {
+      console.warn('[FxFineDesktopWeb] Failed to load pending orders:', err && err.message ? err.message : err);
+      state.pendingOrders = [];
+    }
+  }
+
+  function savePendingOrders() {
+    try {
+      localStorage.setItem(PENDING_ORDERS_KEY, JSON.stringify(state.pendingOrders));
+    } catch (err) {
+      console.warn('[FxFineDesktopWeb] Failed to persist pending orders:', err && err.message ? err.message : err);
+    }
+  }
+
+  function getScopedPendingOrders(symbolOnly) {
+    const email = activeEmail();
+    const sym = String(state.app?.AppState?.symbol || '').trim().toUpperCase();
+    return state.pendingOrders.filter((o) => {
+      if ((o.accountEmail || 'guest') !== email) return false;
+      if (symbolOnly && sym && String(o.symbol || '').trim().toUpperCase() !== sym) return false;
+      return true;
+    });
+  }
+
+  function applyMotionMode() {
+    const root = document.documentElement;
+    if (!root) return;
+    if (state.layout.motionMode === 'gentle') {
+      root.setAttribute('data-desk-motion', 'gentle');
+    } else if (state.layout.motionMode === 'off') {
+      root.setAttribute('data-desk-motion', 'off');
+    } else {
+      root.removeAttribute('data-desk-motion');
+    }
+    if (state.els.quickPopover) {
+      state.els.quickPopover.querySelectorAll('[data-qm-motion]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.qmMotion === state.layout.motionMode);
+      });
     }
   }
 
@@ -190,6 +296,25 @@
     }
   }
 
+  function updateResponsiveClasses() {
+    const root = document.documentElement;
+    const appRoot = state.els.appRoot;
+    if (!root) return;
+    const vv = typeof window !== 'undefined' && window.visualViewport ? window.visualViewport : null;
+    const width = Math.round(vv ? vv.width : (window.innerWidth || root.clientWidth || 1280));
+    const height = Math.round(vv ? vv.height : (window.innerHeight || root.clientHeight || 720));
+
+    root.style.setProperty('--desk-vv-h', `${Math.max(320, height)}px`);
+    root.classList.toggle('desk-compact-w', width < 1220);
+    root.classList.toggle('desk-narrow-w', width < 960);
+    if (appRoot) {
+      appRoot.classList.toggle('desk-overlay-right', width < 1040);
+    }
+    if (state.quickMenuOpen) {
+      syncQuickMenuDiagnostics();
+    }
+  }
+
   function requestCanvasResize() {
     if (!state.app) return;
     requestAnimationFrame(() => {
@@ -205,12 +330,128 @@
     });
   }
 
+  function disarmOrderButtons() {
+    if (state.armTimer) {
+      clearTimeout(state.armTimer);
+      state.armTimer = null;
+    }
+    state.armedSide = null;
+    const buyBtn = document.getElementById('mt5BuyBtn');
+    const sellBtn = document.getElementById('mt5SellBtn');
+    if (buyBtn) buyBtn.classList.remove('desk-armed');
+    if (sellBtn) sellBtn.classList.remove('desk-armed');
+  }
+
+  function syncOrderModeUI() {
+    const mode = state.layout.orderMode;
+    const e = state.els;
+    if (e.orderModeBar) {
+      e.orderModeBar.querySelectorAll('[data-order-mode]').forEach((btn) => {
+        const active = btn.dataset.orderMode === mode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    if (e.marketCard) e.marketCard.style.display = mode === 'market' ? 'flex' : 'none';
+    if (e.pendingCard) e.pendingCard.style.display = mode === 'pending' ? 'flex' : 'none';
+    if (e.riskCalcCard) e.riskCalcCard.style.display = mode === 'risk' ? 'flex' : 'none';
+    if (e.leverageCard) e.leverageCard.style.display = mode === 'risk' ? 'none' : 'flex';
+    if (mode === 'pending') {
+      prefillPendingPriceIfEmpty();
+    } else if (mode === 'risk') {
+      prefillRiskCalcIfEmpty();
+      computeRiskCalc();
+    }
+  }
+
+  function syncOneClickUI() {
+    const on = Boolean(state.layout.oneClickEnabled);
+    const e = state.els;
+    if (e.oneClickSwitch) {
+      e.oneClickSwitch.classList.toggle('on', on);
+      e.oneClickSwitch.setAttribute('aria-checked', String(on));
+    }
+    if (e.oneClickSub) {
+      e.oneClickSub.textContent = on ? 'Instant market execution enabled' : 'Safe mode · Double-tap Buy/Sell to confirm';
+    }
+    if (e.orderTicketHost) {
+      e.orderTicketHost.classList.toggle('confirm-mode', !on);
+    }
+    if (on) disarmOrderButtons();
+  }
+
+  function setQuickMenuOpen(open) {
+    state.quickMenuOpen = Boolean(open);
+    const { quickPopover, quickLauncherBtn, tooltip } = state.els;
+    if (quickPopover) quickPopover.classList.toggle('open', state.quickMenuOpen);
+    if (quickLauncherBtn) {
+      quickLauncherBtn.classList.toggle('active', state.quickMenuOpen);
+      quickLauncherBtn.setAttribute('aria-expanded', String(state.quickMenuOpen));
+    }
+    if (state.quickMenuOpen) {
+      if (tooltip) tooltip.classList.remove('visible');
+      syncQuickMenuDiagnostics();
+      syncQuickMenuThemeLabel();
+      applyMotionMode();
+    }
+  }
+
+  function countIsolatedWebKeys() {
+    let count = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i) || '';
+        const lower = k.toLowerCase();
+        if (lower.startsWith('fxfine_web_')) count += 1;
+      }
+    } catch (err) {
+      console.warn('[FxFineDesktopWeb] Could not count web storage keys:', err && err.message ? err.message : err);
+    }
+    return count;
+  }
+
+  function syncQuickMenuThemeLabel() {
+    const isLight = state.app?.AppState?.settings?.themeMode === 'light';
+    const label = state.els.qmThemeLabel;
+    const iconSlot = state.els.qmThemeIcon;
+    if (label) label.textContent = isLight ? 'Switch to Dark Obsidian' : 'Switch to Light Frost';
+    if (iconSlot) iconSlot.innerHTML = isLight ? ICONS.moon : ICONS.sun;
+  }
+
+  function syncQuickMenuDiagnostics() {
+    const app = state.app;
+    const e = state.els;
+    if (!e.quickPopover || !app) return;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const syncRaw = String(app.AppState?.auth?.syncStatus || 'idle');
+    const syncLabel = offline
+      ? 'Offline'
+      : syncRaw === 'synced'
+        ? 'Online'
+        : syncRaw === 'syncing'
+          ? 'Syncing'
+          : syncRaw === 'local_only'
+            ? 'Local Only'
+            : 'Ready';
+
+    const canvas = document.getElementById('chartCanvas');
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 4));
+    const resText = canvas ? `${canvas.width}×${canvas.height} @ ${dpr.toFixed(dpr % 1 === 0 ? 0 : 1)}x` : `${dpr.toFixed(1)}x`;
+    const keyCount = countIsolatedWebKeys();
+    const pendCount = getScopedPendingOrders(false).length;
+
+    if (e.qmDiagSync) e.qmDiagSync.textContent = syncLabel;
+    if (e.qmDiagKeys) e.qmDiagKeys.textContent = `${keyCount} web keys`;
+    if (e.qmDiagDpr) e.qmDiagDpr.textContent = resText;
+    if (e.qmDiagPend) e.qmDiagPend.textContent = `${pendCount} pending`;
+  }
+
   function buildShell() {
     const appRoot = document.getElementById('appRoot');
     const chartViewport = document.getElementById('chartViewport');
     if (!appRoot || !chartViewport) return false;
 
-    // 1. Top Control Bar
+    // 1. Top Control Bar (Single Row, Borderless Liquid-Glass, NO WEB pill)
     const topbar = document.createElement('header');
     topbar.className = 'desk-topbar';
     topbar.id = 'deskTopbar';
@@ -220,42 +461,36 @@
         <div class="desk-brand-wrap" id="deskBrandWrap" role="button" tabindex="0" title="FxFine Replay — Subscription & Special Tools">
           <span class="desk-brand-title">FxFine Replay</span>
         </div>
-        <span class="desk-platform-pill" id="deskPlatformPill" title="Web Desktop Edition · Isolated from Android workspace">
-          <span class="desk-platform-dot"></span>
-          <span id="deskPlatformText">WEB</span>
-        </span>
-        <span class="desk-tb-sep"></span>
-        <span id="deskSymbolSlot" class="desk-topbar-chart-only"></span>
+        <span id="deskSymbolSlot" class="desk-pre-csv-hide"></span>
         <span id="deskUploadSlot"></span>
-        <button type="button" class="desk-btn desk-hide-sm" id="deskWhatIsCsvBtn" title="Open CSV format guide & 1m download instructions">
+        <button type="button" class="desk-btn icon-only subtle" id="deskWhatIsCsvBtn" title="CSV Guide & 1m Data Finder" aria-label="CSV Guide">
           ${ICONS.help}
-          <span class="desk-hide-md">What is CSV?</span>
         </button>
       </div>
 
-      <div class="desk-tb-center desk-topbar-chart-only" id="deskTbCenter">
-        <div class="desk-tf-host" id="deskTfHost"></div>
-        <span class="desk-tb-sep"></span>
+      <div class="desk-tb-center" id="deskTbCenter">
+        <div class="desk-tf-host desk-pre-csv-hide" id="deskTfHost"></div>
+        <span class="desk-tb-gap desk-pre-csv-hide"></span>
         <div class="desk-replay-cluster" id="deskReplayCluster" role="toolbar" aria-label="Bar Replay Controls">
           <button type="button" class="desk-btn" id="deskRplToggleBtn" title="Toggle Bar Replay mode">
             ${ICONS.replay}
-            <span>Replay</span>
+            <span class="desk-hide-sm">Replay</span>
           </button>
           <div class="desk-rpl-controls" id="deskRplControls">
-            <button type="button" class="desk-btn icon-only" id="deskRplCutBtn" title="Set or move replay cut-off bar">${ICONS.scissors}</button>
+            <button type="button" class="desk-btn icon-only" id="deskRplCutBtn" title="Set or move replay cut-off bar" aria-label="Replay Cut-Off">${ICONS.scissors}</button>
             <button type="button" class="desk-btn cut-confirm" id="deskRplConfirmCutBtn" style="display:none;" title="Confirm cut-off bar">Cut Here</button>
-            <button type="button" class="desk-btn icon-only" id="deskRplBackBtn" title="Step backward 1 candle (Left Arrow)">${ICONS.stepBack}</button>
-            <button type="button" class="desk-btn icon-only" id="deskRplPlayBtn" title="Play / Pause replay (Space)">${ICONS.play}</button>
-            <button type="button" class="desk-btn icon-only" id="deskRplFwdBtn" title="Step forward 1 candle (Right Arrow)">${ICONS.stepFwd}</button>
-            <button type="button" class="desk-btn desk-num" id="deskRplSpeedBtn" title="Cycle replay speed">1x</button>
+            <button type="button" class="desk-btn icon-only" id="deskRplBackBtn" title="Step backward 1 candle (Left Arrow)" aria-label="Step Back">${ICONS.stepBack}</button>
+            <button type="button" class="desk-btn icon-only" id="deskRplPlayBtn" title="Play / Pause replay (Space)" aria-label="Play or Pause Replay">${ICONS.play}</button>
+            <button type="button" class="desk-btn icon-only" id="deskRplFwdBtn" title="Step forward 1 candle (Right Arrow)" aria-label="Step Forward">${ICONS.stepFwd}</button>
+            <button type="button" class="desk-btn desk-num" id="deskRplSpeedBtn" title="Cycle replay speed (1x / 2x / 5x / 10x)">1x</button>
             <span class="desk-rpl-counter" id="deskRplCounter">0/0</span>
-            <button type="button" class="desk-btn icon-only danger-soft" id="deskRplExitBtn" title="Exit replay mode">${ICONS.close}</button>
+            <button type="button" class="desk-btn icon-only danger-soft desk-rpl-exit" id="deskRplExitBtn" title="Exit replay mode (Live view)" aria-label="Exit Replay">${ICONS.close}</button>
           </div>
         </div>
       </div>
 
       <div class="desk-tb-right" id="deskTbRight">
-        <button type="button" class="desk-btn subtle desk-topbar-chart-only" id="deskHeatmapBtn" title="Toggle Estimated Liquidity Heatmap">
+        <button type="button" class="desk-btn subtle desk-pre-csv-hide" id="deskHeatmapBtn" title="Toggle Estimated Liquidity Heatmap">
           ${ICONS.flame}
           <span class="desk-hide-md">Heatmap</span>
         </button>
@@ -274,17 +509,17 @@
           ${ICONS.install}
           <span class="desk-hide-md">Install</span>
         </button>
-        <span class="desk-tb-sep desk-topbar-chart-only"></span>
-        <button type="button" class="desk-btn icon-only desk-topbar-chart-only" id="deskToggleBottomBtn" title="Toggle Bottom Panel ([)" aria-label="Toggle Bottom Panel">
+        <span class="desk-tb-gap desk-pre-csv-hide"></span>
+        <button type="button" class="desk-btn icon-only desk-pre-csv-hide" id="deskToggleBottomBtn" title="Toggle Bottom Panel ([)" aria-label="Toggle Bottom Panel">
           ${ICONS.panelBottom}
         </button>
-        <button type="button" class="desk-btn icon-only desk-topbar-chart-only" id="deskToggleRightBtn" title="Toggle Order & Risk Dock (])" aria-label="Toggle Order & Risk Dock">
+        <button type="button" class="desk-btn icon-only desk-pre-csv-hide" id="deskToggleRightBtn" title="Toggle Order & Risk Dock (])" aria-label="Toggle Order & Risk Dock">
           ${ICONS.panelRight}
         </button>
       </div>
     `;
 
-    // 2. Left Drawing Rail
+    // 2. Left Vertical Drawing Rail + Bottom-Left Quick Launcher
     const rail = document.createElement('aside');
     rail.className = 'desk-left-rail';
     rail.id = 'deskLeftRail';
@@ -300,9 +535,84 @@
         );
       });
     });
-    rail.innerHTML = railHtml.join('');
+    rail.innerHTML = `
+      <div class="desk-rail-scroll" id="deskRailScroll">${railHtml.join('')}</div>
+      <div class="desk-rail-footer">
+        <button type="button" class="desk-rail-btn launcher" id="deskQuickLauncherBtn" data-tip="Quick Menu & Diagnostics" data-kbd="" aria-label="Quick Menu" aria-haspopup="true" aria-expanded="false">
+          ${ICONS.gridMenu}
+        </button>
+      </div>
+    `;
 
-    // 3. Right Order & Risk Dock
+    // 2b. Bottom-Left Corner Quick Menu Popover
+    const quickPopover = document.createElement('div');
+    quickPopover.className = 'desk-quick-popover';
+    quickPopover.id = 'deskQuickPopover';
+    quickPopover.setAttribute('role', 'dialog');
+    quickPopover.setAttribute('aria-label', 'Quick Tools and Diagnostics');
+    quickPopover.innerHTML = `
+      <div class="desk-qm-head">
+        <span class="desk-qm-title">Quick Menu</span>
+        <button type="button" class="desk-btn icon-only" id="deskQmCloseBtn" aria-label="Close Quick Menu" style="width:24px;height:24px;">${ICONS.close}</button>
+      </div>
+
+      <div class="desk-qm-group">
+        <span class="desk-qm-label">Data &amp; Heatmap</span>
+        <button type="button" class="desk-qm-item" id="deskQmHeatmapBtn">
+          <span class="desk-qm-item-left">${ICONS.flame}<span id="deskQmHeatmapLabel">Open Liquidity Heatmap</span></span>
+          <span class="desk-qm-kbd">HM</span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskQmImportBtn">
+          <span class="desk-qm-item-left">${ICONS.upload}<span>Import CSV / ZIP</span></span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskQmFindBtn">
+          <span class="desk-qm-item-left">${ICONS.search}<span>Find 1m Kaggle CSV</span></span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskQmGuideBtn">
+          <span class="desk-qm-item-left">${ICONS.help}<span>What is CSV?</span></span>
+        </button>
+        <button type="button" class="desk-qm-item" id="deskQmExportBtn">
+          <span class="desk-qm-item-left">${ICONS.exportCsv}<span>Export Quant CSV</span></span>
+        </button>
+      </div>
+
+      <div class="desk-qm-group">
+        <span class="desk-qm-label">Appearance &amp; Ambient Motion</span>
+        <button type="button" class="desk-qm-item" id="deskQmThemeBtn">
+          <span class="desk-qm-item-left"><span id="deskQmThemeIcon" style="display:inline-flex;">${ICONS.sun}</span><span id="deskQmThemeLabel">Switch to Light Frost</span></span>
+        </button>
+        <div class="desk-qm-seg" role="group" aria-label="Ambient Motion Speed">
+          <button type="button" class="desk-chip" data-qm-motion="ultra">Ultra</button>
+          <button type="button" class="desk-chip" data-qm-motion="gentle">Gentle</button>
+          <button type="button" class="desk-chip" data-qm-motion="off">Off</button>
+        </div>
+      </div>
+
+      <div class="desk-qm-group">
+        <span class="desk-qm-label">Replay Shortcuts</span>
+        <div class="desk-qm-diag" style="grid-template-columns:1fr;gap:3px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Play / Pause</span><span class="desk-qm-kbd">Space</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Step Candle</span><span class="desk-qm-kbd">← / →</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Timeframes</span><span class="desk-qm-kbd">1 – 6</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Draw Tools</span><span class="desk-qm-kbd">T H R L S I P B</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Crosshair / Magnet / Fit</span><span class="desk-qm-kbd">C / M / F</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;"><span>Docks / Dismiss</span><span class="desk-qm-kbd">[ / ] / Esc</span></div>
+        </div>
+      </div>
+
+      <div class="desk-qm-group">
+        <span class="desk-qm-label">Isolated Web Diagnostics</span>
+        <div class="desk-qm-diag">
+          <div class="desk-qm-stat"><span>Sync Status</span><strong id="deskQmDiagSync">Ready</strong></div>
+          <div class="desk-qm-stat"><span>Namespace</span><strong>platform: web</strong></div>
+          <div class="desk-qm-stat"><span>Storage Keys</span><strong id="deskQmDiagKeys">0 web keys</strong></div>
+          <div class="desk-qm-stat"><span>Canvas / DPR</span><strong id="deskQmDiagDpr">--</strong></div>
+          <div class="desk-qm-stat" style="grid-column:1 / -1;"><span>Local Pending Queue</span><strong id="deskQmDiagPend">0 pending</strong></div>
+        </div>
+      </div>
+    `;
+
+    // 3. Right Order & Risk Dock (Preserved Right Placement, Mode Switcher, Opt-In One-Click)
     const rightDock = document.createElement('aside');
     rightDock.className = 'desk-right-dock';
     rightDock.id = 'deskRightDock';
@@ -317,12 +627,26 @@
         <button type="button" class="desk-btn icon-only" id="deskRightCloseBtn" title="Collapse Order Dock" style="width:26px;height:26px;">${ICONS.close}</button>
       </div>
       <div class="desk-right-scroll">
-        <div class="desk-card">
+        <div class="desk-order-modes" id="deskOrderModeBar" role="tablist" aria-label="Order Mode">
+          <button type="button" class="desk-mode-btn active" data-order-mode="market" aria-pressed="true">Market</button>
+          <button type="button" class="desk-mode-btn" data-order-mode="pending" aria-pressed="false">Pending</button>
+          <button type="button" class="desk-mode-btn" data-order-mode="risk" aria-pressed="false">Risk Calc</button>
+        </div>
+
+        <div class="desk-oneclick-row">
+          <div class="desk-oneclick-meta">
+            <span class="desk-oneclick-title">One-Click Trading</span>
+            <span class="desk-oneclick-sub" id="deskOneClickSub">Safe mode · Double-tap Buy/Sell to confirm</span>
+          </div>
+          <button type="button" class="desk-pill-switch" id="deskOneClickSwitch" role="switch" aria-checked="false" aria-label="Toggle One-Click Trading"></button>
+        </div>
+
+        <div class="desk-card" id="deskMarketCard">
           <div class="desk-card-head">
             <span class="desk-card-label">Market Execution</span>
             <span class="desk-card-meta" id="deskTicketLevMeta">1:100</span>
           </div>
-          <div id="deskOrderTicketHost"></div>
+          <div id="deskOrderTicketHost" class="confirm-mode"></div>
           <div class="desk-chip-grid" id="deskLotPresetRow" aria-label="Lot Size Presets">
             ${LOT_PRESETS.map((v) => `<button type="button" class="desk-chip" data-lot-preset="${v}">${v < 0.1 ? v.toFixed(2) : v.toFixed(v < 1 ? 2 : 1)}</button>`).join('')}
           </div>
@@ -337,7 +661,77 @@
           </div>
         </div>
 
-        <div class="desk-card">
+        <div class="desk-card" id="deskPendingCard" style="display:none;">
+          <div class="desk-card-head">
+            <span class="desk-card-label">Pending Order (Replay)</span>
+            <span class="desk-card-meta" id="deskPendingMeta">0 active</span>
+          </div>
+          <div class="desk-form-grid">
+            <div class="desk-field full">
+              <label for="deskPendType">Order Type</label>
+              <select class="desk-select" id="deskPendType">
+                <option value="buy_limit">Buy Limit (fill at/below)</option>
+                <option value="sell_limit">Sell Limit (fill at/above)</option>
+                <option value="buy_stop">Buy Stop (fill at/above)</option>
+                <option value="sell_stop">Sell Stop (fill at/below)</option>
+              </select>
+            </div>
+            <div class="desk-field">
+              <label for="deskPendPrice">Trigger Price</label>
+              <input type="number" step="any" class="desk-input" id="deskPendPrice" placeholder="0.00" />
+            </div>
+            <div class="desk-field">
+              <label for="deskPendLots">Lots</label>
+              <input type="number" step="0.01" min="0.01" max="500" class="desk-input" id="deskPendLots" value="0.30" />
+            </div>
+            <div class="desk-field">
+              <label for="deskPendSl">SL Price (opt.)</label>
+              <input type="number" step="any" class="desk-input" id="deskPendSl" placeholder="None" />
+            </div>
+            <div class="desk-field">
+              <label for="deskPendTp">TP Price (opt.)</label>
+              <input type="number" step="any" class="desk-input" id="deskPendTp" placeholder="None" />
+            </div>
+          </div>
+          <button type="button" class="desk-btn primary" id="deskPlacePendingBtn" style="height:34px;width:100%;">Place Pending Order</button>
+          <div class="desk-dual-row" style="justify-content:center;">
+            <span style="color:var(--desk-text-dim);font-size:10px;">Triggers automatically during Replay step-forward &amp; stored isolated on Web.</span>
+          </div>
+        </div>
+
+        <div class="desk-card" id="deskRiskCalcCard" style="display:none;">
+          <div class="desk-card-head">
+            <span class="desk-card-label">Position Size Calculator</span>
+            <span class="desk-card-meta" id="deskRcBalanceMeta">$0.00</span>
+          </div>
+          <div class="desk-form-grid">
+            <div class="desk-field">
+              <label for="deskRcRiskPct">Risk %</label>
+              <input type="number" step="0.1" min="0.05" max="100" class="desk-input" id="deskRcRiskPct" value="1.0" />
+            </div>
+            <div class="desk-field">
+              <label for="deskRcRr">Target R:R</label>
+              <input type="number" step="0.1" min="0.1" max="50" class="desk-input" id="deskRcRr" value="2.0" />
+            </div>
+            <div class="desk-field">
+              <label for="deskRcEntry">Entry Price</label>
+              <input type="number" step="any" class="desk-input" id="deskRcEntry" placeholder="Current" />
+            </div>
+            <div class="desk-field">
+              <label for="deskRcSl">Stop Loss Price</label>
+              <input type="number" step="any" class="desk-input" id="deskRcSl" placeholder="SL level" />
+            </div>
+          </div>
+          <div class="desk-risk-grid">
+            <div class="desk-risk-cell"><span class="desk-risk-k">Risk Amount</span><span class="desk-risk-v loss" id="deskRcRiskAmt">$0.00</span></div>
+            <div class="desk-risk-cell"><span class="desk-risk-k">Target Profit</span><span class="desk-risk-v profit" id="deskRcTpAmt">$0.00</span></div>
+            <div class="desk-risk-cell"><span class="desk-risk-k">Suggested Lots</span><span class="desk-risk-v" id="deskRcLots">--</span></div>
+            <div class="desk-risk-cell"><span class="desk-risk-k">Est. Margin</span><span class="desk-risk-v" id="deskRcMargin">$0.00</span></div>
+          </div>
+          <button type="button" class="desk-btn primary" id="deskRcApplyBtn" style="height:32px;width:100%;">Apply Lots to Ticket</button>
+        </div>
+
+        <div class="desk-card" id="deskLeverageCard">
           <div class="desk-card-head">
             <span class="desk-card-label">Leverage &amp; Risk</span>
             <span class="desk-card-meta" id="deskRiskRrMeta">R:R --</span>
@@ -347,7 +741,7 @@
               ${LEV_PRESETS.map((v) => `<option value="${v}">1:${v}</option>`).join('')}
             </select>
             <input type="number" class="desk-input" id="deskLevInput" min="1" max="2000" step="1" value="100" aria-label="Custom Leverage" />
-            <button type="button" class="desk-btn subtle" id="deskLevApplyBtn" style="height:30px;padding:0 9px;font-size:11px;">Set</button>
+            <button type="button" class="desk-btn subtle" id="deskLevApplyBtn" style="height:31px;padding:0 10px;font-size:11px;">Set</button>
           </div>
           <div class="desk-risk-grid" id="deskRiskGrid">
             <div class="desk-risk-cell"><span class="desk-risk-k">Est. Margin</span><span class="desk-risk-v" id="deskEstMarginVal">$0.00</span></div>
@@ -372,7 +766,7 @@
       </div>
     `;
 
-    // 4. Bottom Docked Panel
+    // 4. Bottom Docked Panel (5 Tabs)
     const bottomDock = document.createElement('section');
     bottomDock.className = 'desk-bottom-dock';
     bottomDock.id = 'deskBottomDock';
@@ -384,6 +778,10 @@
           <button type="button" class="desk-tab active" role="tab" data-desk-tab="positions" aria-selected="true">
             <span>Positions</span>
             <span class="desk-tab-count" id="deskTabCountPos">0</span>
+          </button>
+          <button type="button" class="desk-tab" role="tab" data-desk-tab="pending" aria-selected="false">
+            <span>Pending</span>
+            <span class="desk-tab-count" id="deskTabCountPend">0</span>
           </button>
           <button type="button" class="desk-tab" role="tab" data-desk-tab="history" aria-selected="false">
             <span>Trade History</span>
@@ -405,38 +803,32 @@
       <div class="desk-bottom-body" id="deskBottomBody"></div>
     `;
 
-    // Drop overlay inside chart viewport
     const dropOverlay = document.createElement('div');
     dropOverlay.className = 'desk-drop-overlay';
     dropOverlay.id = 'deskDropOverlay';
     dropOverlay.textContent = 'Drop CSV or ZIP archive to load dataset';
     chartViewport.appendChild(dropOverlay);
 
-    // Tooltip portal
     const tooltip = document.createElement('div');
     tooltip.className = 'desk-tooltip-portal';
     tooltip.id = 'deskTooltipPortal';
     tooltip.setAttribute('role', 'tooltip');
     document.body.appendChild(tooltip);
+    document.body.appendChild(quickPopover);
 
-    // Mount into #appRoot
     appRoot.insertBefore(topbar, appRoot.firstChild);
     appRoot.appendChild(rail);
     appRoot.appendChild(rightDock);
     appRoot.appendChild(bottomDock);
 
-    // Relocate existing live elements (preserving IDs and attached event listeners)
+    // Relocate live DOM elements (preserves IDs & listeners)
     const headerLogoBtn = document.getElementById('headerLogoBtn');
     const brandWrap = topbar.querySelector('#deskBrandWrap');
-    if (headerLogoBtn && brandWrap) {
-      brandWrap.insertBefore(headerLogoBtn, brandWrap.firstChild);
-    }
+    if (headerLogoBtn && brandWrap) brandWrap.insertBefore(headerLogoBtn, brandWrap.firstChild);
 
     const symbolInfoBtn = document.getElementById('symbolInfoBtn');
     const symbolSlot = topbar.querySelector('#deskSymbolSlot');
-    if (symbolInfoBtn && symbolSlot) {
-      symbolSlot.appendChild(symbolInfoBtn);
-    }
+    if (symbolInfoBtn && symbolSlot) symbolSlot.appendChild(symbolInfoBtn);
 
     const headerUploadBtn = document.getElementById('headerUploadBtn');
     const uploadSlot = topbar.querySelector('#deskUploadSlot');
@@ -448,39 +840,44 @@
 
     const tfCapsuleMenu = document.getElementById('tfCapsuleMenu');
     const tfHost = topbar.querySelector('#deskTfHost');
-    if (tfCapsuleMenu && tfHost) {
-      tfHost.appendChild(tfCapsuleMenu);
-    }
+    if (tfCapsuleMenu && tfHost) tfHost.appendChild(tfCapsuleMenu);
 
     const mt5Strip = document.getElementById('mt5OneClickStrip');
     const ticketHost = rightDock.querySelector('#deskOrderTicketHost');
-    if (mt5Strip && ticketHost) {
-      ticketHost.appendChild(mt5Strip);
-    }
+    if (mt5Strip && ticketHost) ticketHost.appendChild(mt5Strip);
 
     const accountBar = document.getElementById('accountBar');
     const bottomAccHost = bottomDock.querySelector('#deskBottomAccountHost');
-    if (accountBar && bottomAccHost) {
-      bottomAccHost.appendChild(accountBar);
-    }
+    if (accountBar && bottomAccHost) bottomAccHost.appendChild(accountBar);
 
     const propHud = document.getElementById('propFirmHudBar');
-    if (propHud) {
-      chartViewport.appendChild(propHud);
-    }
+    if (propHud) chartViewport.appendChild(propHud);
 
-    // Cache element handles
     state.els = {
       appRoot,
       chartViewport,
       topbar,
       rail,
+      quickPopover,
+      quickLauncherBtn: rail.querySelector('#deskQuickLauncherBtn'),
+      qmCloseBtn: quickPopover.querySelector('#deskQmCloseBtn'),
+      qmHeatmapBtn: quickPopover.querySelector('#deskQmHeatmapBtn'),
+      qmHeatmapLabel: quickPopover.querySelector('#deskQmHeatmapLabel'),
+      qmImportBtn: quickPopover.querySelector('#deskQmImportBtn'),
+      qmFindBtn: quickPopover.querySelector('#deskQmFindBtn'),
+      qmGuideBtn: quickPopover.querySelector('#deskQmGuideBtn'),
+      qmExportBtn: quickPopover.querySelector('#deskQmExportBtn'),
+      qmThemeBtn: quickPopover.querySelector('#deskQmThemeBtn'),
+      qmThemeIcon: quickPopover.querySelector('#deskQmThemeIcon'),
+      qmThemeLabel: quickPopover.querySelector('#deskQmThemeLabel'),
+      qmDiagSync: quickPopover.querySelector('#deskQmDiagSync'),
+      qmDiagKeys: quickPopover.querySelector('#deskQmDiagKeys'),
+      qmDiagDpr: quickPopover.querySelector('#deskQmDiagDpr'),
+      qmDiagPend: quickPopover.querySelector('#deskQmDiagPend'),
       rightDock,
       bottomDock,
       tooltip,
       brandWrap,
-      platformPill: topbar.querySelector('#deskPlatformPill'),
-      platformText: topbar.querySelector('#deskPlatformText'),
       whatIsCsvBtn: topbar.querySelector('#deskWhatIsCsvBtn'),
       replayCluster: topbar.querySelector('#deskReplayCluster'),
       rplToggleBtn: topbar.querySelector('#deskRplToggleBtn'),
@@ -506,6 +903,31 @@
       rightCloseBtn: rightDock.querySelector('#deskRightCloseBtn'),
       ticketSymbolBadge: rightDock.querySelector('#deskTicketSymbolBadge'),
       ticketLevMeta: rightDock.querySelector('#deskTicketLevMeta'),
+      orderModeBar: rightDock.querySelector('#deskOrderModeBar'),
+      oneClickSwitch: rightDock.querySelector('#deskOneClickSwitch'),
+      oneClickSub: rightDock.querySelector('#deskOneClickSub'),
+      orderTicketHost: rightDock.querySelector('#deskOrderTicketHost'),
+      marketCard: rightDock.querySelector('#deskMarketCard'),
+      pendingCard: rightDock.querySelector('#deskPendingCard'),
+      pendingMeta: rightDock.querySelector('#deskPendingMeta'),
+      pendType: rightDock.querySelector('#deskPendType'),
+      pendPrice: rightDock.querySelector('#deskPendPrice'),
+      pendLots: rightDock.querySelector('#deskPendLots'),
+      pendSl: rightDock.querySelector('#deskPendSl'),
+      pendTp: rightDock.querySelector('#deskPendTp'),
+      placePendingBtn: rightDock.querySelector('#deskPlacePendingBtn'),
+      riskCalcCard: rightDock.querySelector('#deskRiskCalcCard'),
+      rcBalanceMeta: rightDock.querySelector('#deskRcBalanceMeta'),
+      rcRiskPct: rightDock.querySelector('#deskRcRiskPct'),
+      rcRr: rightDock.querySelector('#deskRcRr'),
+      rcEntry: rightDock.querySelector('#deskRcEntry'),
+      rcSl: rightDock.querySelector('#deskRcSl'),
+      rcRiskAmt: rightDock.querySelector('#deskRcRiskAmt'),
+      rcTpAmt: rightDock.querySelector('#deskRcTpAmt'),
+      rcLots: rightDock.querySelector('#deskRcLots'),
+      rcMargin: rightDock.querySelector('#deskRcMargin'),
+      rcApplyBtn: rightDock.querySelector('#deskRcApplyBtn'),
+      leverageCard: rightDock.querySelector('#deskLeverageCard'),
       lotPresetRow: rightDock.querySelector('#deskLotPresetRow'),
       contractRow: rightDock.querySelector('#deskContractRow'),
       autoSlTpBtn: rightDock.querySelector('#deskAutoSlTpBtn'),
@@ -526,6 +948,7 @@
       bottomCollapseBtn: bottomDock.querySelector('#deskBottomCollapseBtn'),
       bottomBody: bottomDock.querySelector('#deskBottomBody'),
       tabCountPos: bottomDock.querySelector('#deskTabCountPos'),
+      tabCountPend: bottomDock.querySelector('#deskTabCountPend'),
       tabCountHist: bottomDock.querySelector('#deskTabCountHist'),
       tabCountDs: bottomDock.querySelector('#deskTabCountDs'),
       accountBar
@@ -535,6 +958,12 @@
     return true;
   }
 
+  function requireCsvForReplay() {
+    if (hasLoadedCsv()) return true;
+    state.app?.UIController?.showToast?.('Import CSV data first');
+    return false;
+  }
+
   function bindTopbarEvents() {
     const { UIController, ReplayEngine, HeatmapEngine, SpecialToolsEngine, SubscriptionEngine, AppState } = state.app;
     const e = state.els;
@@ -542,14 +971,12 @@
     if (e.brandWrap) {
       e.brandWrap.addEventListener('click', (ev) => {
         if (ev.target && ev.target.closest('#headerLogoBtn')) return;
-        const logoBtn = document.getElementById('headerLogoBtn');
-        if (logoBtn) logoBtn.click();
+        document.getElementById('headerLogoBtn')?.click();
       });
       e.brandWrap.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' || ev.key === ' ') {
           ev.preventDefault();
-          const logoBtn = document.getElementById('headerLogoBtn');
-          if (logoBtn) logoBtn.click();
+          document.getElementById('headerLogoBtn')?.click();
         }
       });
     }
@@ -566,30 +993,39 @@
     }
     if (e.rplCutBtn) {
       e.rplCutBtn.addEventListener('click', () => {
+        if (!requireCsvForReplay()) return;
+        if (!AppState.replay.active) ReplayEngine.enter();
         ReplayEngine.enterCutMode();
         scheduleSync();
       });
     }
     if (e.rplConfirmCutBtn) {
       e.rplConfirmCutBtn.addEventListener('click', () => {
+        if (!requireCsvForReplay()) return;
         ReplayEngine.confirmCut();
         scheduleSync();
       });
     }
     if (e.rplBackBtn) {
       e.rplBackBtn.addEventListener('click', () => {
+        if (!requireCsvForReplay()) return;
+        if (!AppState.replay.active) ReplayEngine.enter();
         ReplayEngine.stepBackward();
         scheduleSync();
       });
     }
     if (e.rplPlayBtn) {
       e.rplPlayBtn.addEventListener('click', () => {
+        if (!requireCsvForReplay()) return;
+        if (!AppState.replay.active) ReplayEngine.enter();
         ReplayEngine.togglePlay();
         scheduleSync();
       });
     }
     if (e.rplFwdBtn) {
       e.rplFwdBtn.addEventListener('click', () => {
+        if (!requireCsvForReplay()) return;
+        if (!AppState.replay.active) ReplayEngine.enter();
         ReplayEngine.pause();
         ReplayEngine.stepForward();
         scheduleSync();
@@ -603,25 +1039,17 @@
     }
     if (e.rplExitBtn) {
       e.rplExitBtn.addEventListener('click', () => {
+        if (!AppState.replay.active) {
+          UIController.showToast('Already on latest live bar', 1400);
+          return;
+        }
         ReplayEngine.exit();
         scheduleSync();
       });
     }
 
     if (e.heatmapBtn) {
-      e.heatmapBtn.addEventListener('click', () => {
-        if (!HeatmapEngine) return;
-        if (HeatmapEngine.isOpen) {
-          HeatmapEngine.close();
-        } else {
-          if (!AppState.rawCandles.length) {
-            UIController.showToast('Import a CSV file first to open Heatmap');
-            return;
-          }
-          HeatmapEngine.open();
-        }
-        scheduleSync();
-      });
+      e.heatmapBtn.addEventListener('click', toggleHeatmap);
     }
 
     if (e.premiumBtn) {
@@ -630,28 +1058,16 @@
           SubscriptionEngine.openAdminModal();
           return;
         }
-        if (SpecialToolsEngine?.openPage) {
-          SpecialToolsEngine.openPage();
-        } else if (SubscriptionEngine?.openUpiModal) {
-          SubscriptionEngine.openUpiModal();
-        }
+        if (SpecialToolsEngine?.openPage) SpecialToolsEngine.openPage();
+        else if (SubscriptionEngine?.openUpiModal) SubscriptionEngine.openUpiModal();
       });
     }
 
-    if (e.accountBtn) {
-      e.accountBtn.addEventListener('click', () => UIController.openDrawer('settings'));
-    }
+    if (e.accountBtn) e.accountBtn.addEventListener('click', () => UIController.openDrawer('settings'));
+    if (e.settingsBtn) e.settingsBtn.addEventListener('click', () => UIController.openDrawer('settings'));
+    if (e.toggleRightBtn) e.toggleRightBtn.addEventListener('click', () => toggleRightDock());
+    if (e.toggleBottomBtn) e.toggleBottomBtn.addEventListener('click', () => toggleBottomDock());
 
-    if (e.settingsBtn) {
-      e.settingsBtn.addEventListener('click', () => UIController.openDrawer('settings'));
-    }
-
-    if (e.toggleRightBtn) {
-      e.toggleRightBtn.addEventListener('click', () => toggleRightDock());
-    }
-    if (e.toggleBottomBtn) {
-      e.toggleBottomBtn.addEventListener('click', () => toggleBottomDock());
-    }
     if (e.installBtn) {
       e.installBtn.addEventListener('click', async () => {
         const promptEvt = state.deferredInstallPrompt;
@@ -668,84 +1084,149 @@
     }
   }
 
-  function bindRailEvents() {
-    const { AppState, UIController, DrawingEngine, CanvasEngine, PersistenceEngine } = state.app;
-    const rail = state.els.rail;
-    const tip = state.els.tooltip;
-    if (!rail) return;
-
-    rail.addEventListener('click', (ev) => {
-      const btn = ev.target.closest('.desk-rail-btn');
-      if (!btn) return;
-      const tool = btn.dataset.railTool;
-      const action = btn.dataset.railAction;
-
-      if (tool) {
-        if (AppState.activeTool === tool) {
-          AppState.activeTool = null;
-          UIController.syncDrawingUI();
-          CanvasEngine.requestRender();
-        } else {
-          if (AppState.settings.drawingsHidden) {
-            AppState.settings.drawingsHidden = false;
-            PersistenceEngine.scheduleWorkspaceSave(400);
-          }
-          UIController.selectTool(tool);
-        }
-        scheduleSync();
+  function toggleHeatmap() {
+    const { HeatmapEngine, AppState, UIController } = state.app;
+    if (!HeatmapEngine) return;
+    if (HeatmapEngine.isOpen) {
+      HeatmapEngine.close();
+    } else {
+      if (!AppState.rawCandles.length) {
+        UIController.showToast('Import a CSV file first to open Heatmap');
         return;
       }
+      HeatmapEngine.open();
+    }
+    scheduleSync();
+  }
 
-      if (action === 'crosshair') {
-        UIController.toggleCrosshairMode();
-        scheduleSync();
-      } else if (action === 'magnet') {
-        AppState.settings.magnetMode = !AppState.settings.magnetMode;
-        PersistenceEngine.scheduleWorkspaceSave(400);
-        UIController.showToast(AppState.settings.magnetMode ? 'Magnet snap enabled' : 'Magnet snap disabled', 1500);
-        scheduleSync();
-      } else if (action === 'hideDrawings') {
-        AppState.settings.drawingsHidden = !AppState.settings.drawingsHidden;
-        if (AppState.settings.drawingsHidden) {
-          AppState.selectedDrawingId = null;
-          AppState.activeDrawingConfirm = null;
-          UIController.syncDrawingUI();
-        }
-        CanvasEngine.requestRender();
-        PersistenceEngine.scheduleWorkspaceSave(400);
-        UIController.showToast(AppState.settings.drawingsHidden ? 'Drawings hidden' : 'Drawings visible', 1500);
-        scheduleSync();
-      } else if (action === 'lockDrawings') {
-        AppState.settings.drawingsLocked = !AppState.settings.drawingsLocked;
-        if (AppState.settings.drawingsLocked) {
-          AppState.selectedDrawingId = null;
-          AppState.activeDrawingConfirm = null;
-          UIController.syncDrawingUI();
-        }
-        CanvasEngine.requestRender();
-        PersistenceEngine.scheduleWorkspaceSave(400);
-        UIController.showToast(AppState.settings.drawingsLocked ? 'All drawings locked' : 'All drawings unlocked', 1500);
-        scheduleSync();
-      } else if (action === 'clearDrawings') {
-        if (!AppState.drawings.length) {
-          UIController.showToast('No drawings to clear', 1400);
+  function bindRailAndQuickMenuEvents() {
+    const { AppState, UIController, DrawingEngine, CanvasEngine, PersistenceEngine } = state.app;
+    const railScroll = document.getElementById('deskRailScroll');
+    const rail = state.els.rail;
+    const tip = state.els.tooltip;
+    const e = state.els;
+
+    if (railScroll) {
+      railScroll.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('.desk-rail-btn');
+        if (!btn) return;
+        const tool = btn.dataset.railTool;
+        const action = btn.dataset.railAction;
+
+        if (tool) {
+          if (AppState.activeTool === tool) {
+            AppState.activeTool = null;
+            UIController.syncDrawingUI();
+            CanvasEngine.requestRender();
+          } else {
+            if (AppState.settings.drawingsHidden) {
+              AppState.settings.drawingsHidden = false;
+              PersistenceEngine.scheduleWorkspaceSave(400);
+            }
+            UIController.selectTool(tool);
+          }
+          scheduleSync();
           return;
         }
-        const now = Date.now();
-        if (now > state.clearConfirmUntil) {
-          state.clearConfirmUntil = now + 3000;
-          UIController.showToast(`Click Clear again to remove all ${AppState.drawings.length} drawings`, 2800);
-          return;
+
+        if (action === 'crosshair') {
+          UIController.toggleCrosshairMode();
+          scheduleSync();
+        } else if (action === 'magnet') {
+          AppState.settings.magnetMode = !AppState.settings.magnetMode;
+          PersistenceEngine.scheduleWorkspaceSave(400);
+          UIController.showToast(AppState.settings.magnetMode ? 'Magnet snap enabled' : 'Magnet snap disabled', 1500);
+          scheduleSync();
+        } else if (action === 'hideDrawings') {
+          AppState.settings.drawingsHidden = !AppState.settings.drawingsHidden;
+          if (AppState.settings.drawingsHidden) {
+            AppState.selectedDrawingId = null;
+            AppState.activeDrawingConfirm = null;
+            UIController.syncDrawingUI();
+          }
+          CanvasEngine.requestRender();
+          PersistenceEngine.scheduleWorkspaceSave(400);
+          UIController.showToast(AppState.settings.drawingsHidden ? 'Drawings hidden' : 'Drawings visible', 1500);
+          scheduleSync();
+        } else if (action === 'lockDrawings') {
+          AppState.settings.drawingsLocked = !AppState.settings.drawingsLocked;
+          if (AppState.settings.drawingsLocked) {
+            AppState.selectedDrawingId = null;
+            AppState.activeDrawingConfirm = null;
+            UIController.syncDrawingUI();
+          }
+          CanvasEngine.requestRender();
+          PersistenceEngine.scheduleWorkspaceSave(400);
+          UIController.showToast(AppState.settings.drawingsLocked ? 'All drawings locked' : 'All drawings unlocked', 1500);
+          scheduleSync();
+        } else if (action === 'clearDrawings') {
+          if (!AppState.drawings.length) {
+            UIController.showToast('No drawings to clear', 1400);
+            return;
+          }
+          const now = Date.now();
+          if (now > state.clearConfirmUntil) {
+            state.clearConfirmUntil = now + 3000;
+            UIController.showToast(`Click Clear again to remove all ${AppState.drawings.length} drawings`, 2800);
+            return;
+          }
+          state.clearConfirmUntil = 0;
+          DrawingEngine.clearAll();
+          UIController.showToast('All drawings cleared', 1600);
+          scheduleSync();
         }
-        state.clearConfirmUntil = 0;
-        DrawingEngine.clearAll();
-        UIController.showToast('All drawings cleared', 1600);
+      });
+    }
+
+    if (e.quickLauncherBtn) {
+      e.quickLauncherBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        setQuickMenuOpen(!state.quickMenuOpen);
+      });
+    }
+    if (e.qmCloseBtn) e.qmCloseBtn.addEventListener('click', () => setQuickMenuOpen(false));
+    if (e.qmHeatmapBtn) e.qmHeatmapBtn.addEventListener('click', () => { setQuickMenuOpen(false); toggleHeatmap(); });
+    if (e.qmImportBtn) e.qmImportBtn.addEventListener('click', () => { setQuickMenuOpen(false); document.getElementById('csvFileInput')?.click(); });
+    if (e.qmFindBtn) e.qmFindBtn.addEventListener('click', () => { setQuickMenuOpen(false); UIController.openCsvGuide({ focusFinder: true }); });
+    if (e.qmGuideBtn) e.qmGuideBtn.addEventListener('click', () => { setQuickMenuOpen(false); UIController.openCsvGuide(); });
+    if (e.qmExportBtn) {
+      e.qmExportBtn.addEventListener('click', () => {
+        setQuickMenuOpen(false);
+        UIController.openExportQuantModal();
+      });
+    }
+    if (e.qmThemeBtn) {
+      e.qmThemeBtn.addEventListener('click', () => {
+        const next = AppState.settings.themeMode === 'light' ? 'dark' : 'light';
+        if (typeof UIController.setThemeMode === 'function') {
+          UIController.setThemeMode(next);
+        }
+        syncQuickMenuThemeLabel();
         scheduleSync();
-      }
+      });
+    }
+    if (e.quickPopover) {
+      e.quickPopover.addEventListener('click', (ev) => {
+        const motionBtn = ev.target.closest('[data-qm-motion]');
+        if (!motionBtn) return;
+        const mode = motionBtn.dataset.qmMotion;
+        if (!VALID_MOTION_MODES.includes(mode)) return;
+        state.layout.motionMode = mode;
+        applyMotionMode();
+        saveLayout();
+      });
+    }
+
+    document.addEventListener('pointerdown', (ev) => {
+      if (!state.quickMenuOpen) return;
+      if (e.quickPopover && e.quickPopover.contains(ev.target)) return;
+      if (e.quickLauncherBtn && e.quickLauncherBtn.contains(ev.target)) return;
+      setQuickMenuOpen(false);
     });
 
-    if (tip) {
+    if (tip && rail) {
       rail.addEventListener('pointerover', (ev) => {
+        if (state.quickMenuOpen) return;
         const btn = ev.target.closest('.desk-rail-btn');
         if (!btn) return;
         const rect = btn.getBoundingClientRect();
@@ -761,7 +1242,159 @@
           tip.classList.remove('visible');
         }
       });
-      rail.addEventListener('scroll', () => tip.classList.remove('visible'), { passive: true });
+      if (railScroll) {
+        railScroll.addEventListener('scroll', () => tip.classList.remove('visible'), { passive: true });
+      }
+    }
+  }
+
+  function prefillPendingPriceIfEmpty() {
+    const e = state.els;
+    const bar = state.app?.TradingEngine?.getCurrentMarketBar?.();
+    const px = bar && Number.isFinite(Number(bar.close)) ? Number(bar.close) : NaN;
+    if (e.pendPrice && !String(e.pendPrice.value || '').trim() && Number.isFinite(px)) {
+      e.pendPrice.value = String(px);
+    }
+    if (e.pendLots && !String(e.pendLots.value || '').trim()) {
+      const sz = state.app?.AppState?.trading?.ticket?.size || 0.3;
+      e.pendLots.value = Number(sz).toFixed(2);
+    }
+  }
+
+  function prefillRiskCalcIfEmpty() {
+    const e = state.els;
+    const bar = state.app?.TradingEngine?.getCurrentMarketBar?.();
+    const px = bar && Number.isFinite(Number(bar.close)) ? Number(bar.close) : NaN;
+    if (e.rcEntry && !String(e.rcEntry.value || '').trim() && Number.isFinite(px)) {
+      e.rcEntry.value = String(px);
+    }
+    if (e.rcSl && !String(e.rcSl.value || '').trim() && Number.isFinite(px)) {
+      const offset = Math.max(px * 0.0025, 0.0001);
+      e.rcSl.value = (px - offset).toFixed(px >= 100 ? 2 : 5);
+    }
+  }
+
+  function computeRiskCalc() {
+    const { TradingEngine, AppState } = state.app;
+    const e = state.els;
+    if (!e.rcRiskAmt || !e.rcTpAmt || !e.rcLots || !e.rcMargin) return;
+    const metrics = TradingEngine.getAccountMetrics();
+    const balance = Number.isFinite(metrics.balance) ? metrics.balance : 0;
+    if (e.rcBalanceMeta) e.rcBalanceMeta.textContent = TradingEngine.formatCurrency(balance);
+
+    const riskPct = Number(e.rcRiskPct?.value);
+    const rr = Number(e.rcRr?.value);
+    const entry = Number(e.rcEntry?.value);
+    const sl = Number(e.rcSl?.value);
+
+    const validPct = Number.isFinite(riskPct) && riskPct > 0 ? Math.min(riskPct, 100) : NaN;
+    const validRr = Number.isFinite(rr) && rr > 0 ? rr : NaN;
+    const riskAmt = Number.isFinite(validPct) ? balance * (validPct / 100) : NaN;
+    const dist = (Number.isFinite(entry) && entry > 0 && Number.isFinite(sl) && sl > 0) ? Math.abs(entry - sl) : NaN;
+
+    e.rcRiskAmt.textContent = Number.isFinite(riskAmt) ? TradingEngine.formatCurrency(-riskAmt, true) : '--';
+    e.rcTpAmt.textContent = (Number.isFinite(riskAmt) && Number.isFinite(validRr))
+      ? TradingEngine.formatCurrency(riskAmt * validRr, true)
+      : '--';
+
+    if (!Number.isFinite(riskAmt) || !Number.isFinite(dist) || dist <= 0) {
+      e.rcLots.textContent = '--';
+      e.rcMargin.textContent = '$0.00';
+      state.riskCalcLastLots = null;
+      return;
+    }
+
+    const contractSize = TradingEngine.resolveContractSize(entry, AppState.symbol);
+    const rawLots = riskAmt / (dist * (contractSize > 0 ? contractSize : 1));
+    const normLots = TradingEngine.normalizeLotSize(rawLots, 0.01, 500);
+    if (!Number.isFinite(normLots) || normLots <= 0) {
+      e.rcLots.textContent = '--';
+      e.rcMargin.textContent = '$0.00';
+      state.riskCalcLastLots = null;
+      return;
+    }
+    const lev = TradingEngine.getActiveLeverage();
+    const estMargin = TradingEngine.calculateRequiredMargin(normLots, entry, contractSize, AppState.symbol, lev);
+    state.riskCalcLastLots = normLots;
+    e.rcLots.textContent = normLots.toFixed(2);
+    e.rcMargin.textContent = TradingEngine.formatCurrency(estMargin);
+  }
+
+  function placePendingOrder() {
+    const { AppState, TradingEngine, UIController } = state.app;
+    const e = state.els;
+    if (!hasLoadedCsv()) {
+      UIController.showToast('Import CSV data first');
+      return;
+    }
+    const type = String(e.pendType?.value || '');
+    const meta = PENDING_TYPES[type];
+    if (!meta) return;
+    const triggerPrice = Number(e.pendPrice?.value);
+    const lots = TradingEngine.normalizeLotSize(e.pendLots?.value, 0.01, 500);
+    if (!Number.isFinite(triggerPrice) || triggerPrice <= 0) {
+      UIController.showToast('Enter a valid trigger price > 0');
+      return;
+    }
+    if (!Number.isFinite(lots) || lots <= 0) {
+      UIController.showToast('Enter a valid lot size > 0');
+      return;
+    }
+    const rawSl = String(e.pendSl?.value || '').trim();
+    const rawTp = String(e.pendTp?.value || '').trim();
+    const slPrice = rawSl ? Number(rawSl) : null;
+    const tpPrice = rawTp ? Number(rawTp) : null;
+    if (slPrice !== null && (!Number.isFinite(slPrice) || slPrice <= 0)) {
+      UIController.showToast('Invalid Stop Loss price');
+      return;
+    }
+    if (tpPrice !== null && (!Number.isFinite(tpPrice) || tpPrice <= 0)) {
+      UIController.showToast('Invalid Take Profit price');
+      return;
+    }
+    if (slPrice !== null) {
+      if (meta.side === 'long' && slPrice >= triggerPrice) {
+        UIController.showToast('Long Stop Loss must be below trigger price');
+        return;
+      }
+      if (meta.side === 'short' && slPrice <= triggerPrice) {
+        UIController.showToast('Short Stop Loss must be above trigger price');
+        return;
+      }
+    }
+    if (tpPrice !== null) {
+      if (meta.side === 'long' && tpPrice <= triggerPrice) {
+        UIController.showToast('Long Take Profit must be above trigger price');
+        return;
+      }
+      if (meta.side === 'short' && tpPrice >= triggerPrice) {
+        UIController.showToast('Short Take Profit must be below trigger price');
+        return;
+      }
+    }
+
+    const order = {
+      id: `pnd_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+      accountEmail: activeEmail(),
+      symbol: String(AppState.symbol || 'CSV').toUpperCase(),
+      type,
+      side: meta.side,
+      triggerPrice,
+      lots,
+      slPrice,
+      tpPrice,
+      createdAt: Date.now()
+    };
+    state.pendingOrders.unshift(order);
+    savePendingOrders();
+    if (e.pendSl) e.pendSl.value = '';
+    if (e.pendTp) e.pendTp.value = '';
+    UIController.showToast(`${meta.label} staged @ ${fmtPx(triggerPrice)} (${lots.toFixed(2)} lots)`, 2200, 'success');
+    state.sigs.bottom = '';
+    state.sigs.pendingBadge = '';
+    scheduleSync();
+    if (state.layout.bottomTab !== 'pending' && !state.layout.bottomCollapsed) {
+      setBottomTab('pending');
     }
   }
 
@@ -769,8 +1402,87 @@
     const { AppState, TradingEngine, UIController, CanvasEngine } = state.app;
     const e = state.els;
 
-    if (e.rightCloseBtn) {
-      e.rightCloseBtn.addEventListener('click', () => toggleRightDock(true));
+    if (e.rightCloseBtn) e.rightCloseBtn.addEventListener('click', () => toggleRightDock(true));
+
+    if (e.orderModeBar) {
+      e.orderModeBar.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-order-mode]');
+        if (!btn) return;
+        const next = btn.dataset.orderMode;
+        if (!VALID_ORDER_MODES.includes(next)) return;
+        state.layout.orderMode = next;
+        syncOrderModeUI();
+        saveLayout();
+      });
+    }
+
+    if (e.oneClickSwitch) {
+      e.oneClickSwitch.addEventListener('click', () => {
+        state.layout.oneClickEnabled = !state.layout.oneClickEnabled;
+        syncOneClickUI();
+        saveLayout();
+        UIController.showToast(
+          state.layout.oneClickEnabled
+            ? 'One-Click Trading enabled (instant execution)'
+            : 'One-Click Trading off (double-tap to confirm)',
+          2000
+        );
+      });
+    }
+
+    // Opt-in safety guard: when One-Click is OFF, intercept Buy/Sell click and require confirmation tap
+    if (e.orderTicketHost) {
+      e.orderTicketHost.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('#mt5BuyBtn, #mt5SellBtn');
+        if (!btn) return;
+        if (state.layout.oneClickEnabled || state.armedBypass) {
+          state.armedBypass = false;
+          disarmOrderButtons();
+          return;
+        }
+        const side = btn.id === 'mt5BuyBtn' ? 'long' : 'short';
+        if (state.armedSide === side) {
+          disarmOrderButtons();
+          state.armedBypass = true;
+          return;
+        }
+        ev.preventDefault();
+        ev.stopPropagation();
+        disarmOrderButtons();
+        state.armedSide = side;
+        btn.classList.add('desk-armed');
+        UIController.showToast(`Tap ${side === 'long' ? 'BUY' : 'SELL'} again to confirm order`, 2200);
+        state.armTimer = setTimeout(disarmOrderButtons, ARM_TIMEOUT_MS);
+      }, true);
+
+      e.orderTicketHost.addEventListener('input', () => scheduleSync());
+      e.orderTicketHost.addEventListener('click', () => scheduleSync());
+    }
+
+    if (e.placePendingBtn) e.placePendingBtn.addEventListener('click', placePendingOrder);
+
+    [e.rcRiskPct, e.rcRr, e.rcEntry, e.rcSl].forEach((input) => {
+      if (input) input.addEventListener('input', computeRiskCalc);
+    });
+
+    if (e.rcApplyBtn) {
+      e.rcApplyBtn.addEventListener('click', () => {
+        if (!Number.isFinite(state.riskCalcLastLots) || state.riskCalcLastLots <= 0) {
+          UIController.showToast('Enter valid entry, stop loss, and risk % first');
+          return;
+        }
+        AppState.trading.ticket.size = state.riskCalcLastLots;
+        const lotInput = document.getElementById('mt5LotInput');
+        if (lotInput) lotInput.value = TradingEngine.formatLotDisplay ? TradingEngine.formatLotDisplay(state.riskCalcLastLots, 2) : state.riskCalcLastLots.toFixed(2);
+        TradingEngine.scheduleSaveState?.(200);
+        TradingEngine.syncUI();
+        CanvasEngine.requestRender();
+        state.layout.orderMode = 'market';
+        syncOrderModeUI();
+        saveLayout();
+        scheduleSync();
+        UIController.showToast(`Applied ${state.riskCalcLastLots.toFixed(2)} lots to Market ticket`, 1800, 'success');
+      });
     }
 
     if (e.lotPresetRow) {
@@ -849,9 +1561,7 @@
       TradingEngine.setLeverage(raw);
       scheduleSync();
     };
-    if (e.levApplyBtn) {
-      e.levApplyBtn.addEventListener('click', commitLevInput);
-    }
+    if (e.levApplyBtn) e.levApplyBtn.addEventListener('click', commitLevInput);
     if (e.levInput) {
       e.levInput.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter') {
@@ -878,13 +1588,6 @@
     if (e.rightPosList) {
       e.rightPosList.addEventListener('click', handlePositionActionClick);
     }
-
-    // Re-sync live preview whenever user edits lot/SL/TP inputs inside relocated MT5 strip
-    const ticketHost = document.getElementById('deskOrderTicketHost');
-    if (ticketHost) {
-      ticketHost.addEventListener('input', () => scheduleSync());
-      ticketHost.addEventListener('click', () => scheduleSync());
-    }
   }
 
   function handlePositionActionClick(ev) {
@@ -898,6 +1601,31 @@
     const sltpBtn = ev.target.closest('[data-desk-sltp-pos]');
     if (sltpBtn) {
       TradingEngine.attachDefaultSlTp(sltpBtn.dataset.deskSltpPos);
+      scheduleSync();
+    }
+  }
+
+  function cancelPendingOrder(orderId) {
+    const before = state.pendingOrders.length;
+    state.pendingOrders = state.pendingOrders.filter((o) => o.id !== orderId);
+    if (state.pendingOrders.length !== before) {
+      savePendingOrders();
+      state.app?.UIController?.showToast?.('Pending order cancelled', 1500);
+      state.sigs.bottom = '';
+      state.sigs.pendingBadge = '';
+      scheduleSync();
+    }
+  }
+
+  function cancelAllPendingOrders() {
+    const email = activeEmail();
+    const before = state.pendingOrders.length;
+    state.pendingOrders = state.pendingOrders.filter((o) => (o.accountEmail || 'guest') !== email);
+    if (state.pendingOrders.length !== before) {
+      savePendingOrders();
+      state.app?.UIController?.showToast?.('All pending orders cancelled', 1600);
+      state.sigs.bottom = '';
+      state.sigs.pendingBadge = '';
       scheduleSync();
     }
   }
@@ -923,11 +1651,8 @@
       });
     });
 
-    if (e.bottomCollapseBtn) {
-      e.bottomCollapseBtn.addEventListener('click', () => toggleBottomDock());
-    }
+    if (e.bottomCollapseBtn) e.bottomCollapseBtn.addEventListener('click', () => toggleBottomDock());
 
-    // Clicking the docked account telemetry expands bottom dock instead of opening mobile sheet
     if (e.accountBar) {
       e.accountBar.addEventListener('click', (ev) => {
         ev.stopImmediatePropagation();
@@ -943,6 +1668,15 @@
       e.bottomBody.addEventListener('click', (ev) => {
         handlePositionActionClick(ev);
 
+        const cancelPend = ev.target.closest('[data-desk-cancel-pend]');
+        if (cancelPend) {
+          cancelPendingOrder(cancelPend.dataset.deskCancelPend);
+          return;
+        }
+        if (ev.target.closest('[data-desk-cancel-all-pend]')) {
+          cancelAllPendingOrders();
+          return;
+        }
         if (ev.target.closest('[data-desk-close-all]')) {
           TradingEngine.closeAllPositions();
           scheduleSync();
@@ -1053,8 +1787,7 @@
 
     const hasFiles = (ev) => {
       const types = ev.dataTransfer && ev.dataTransfer.types;
-      if (!types) return false;
-      return Array.from(types).includes('Files');
+      return Boolean(types && Array.from(types).includes('Files'));
     };
 
     vp.addEventListener('dragenter', (ev) => {
@@ -1079,30 +1812,22 @@
       state.dragDepth = 0;
       vp.classList.remove('desk-drop-active');
       const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
-      if (file && UIController?.loadCSVFile) {
-        UIController.loadCSVFile(file);
-      }
+      if (file && UIController?.loadCSVFile) UIController.loadCSVFile(file);
     });
 
     const canvas = document.getElementById('chartCanvas');
     if (canvas) {
       canvas.addEventListener('mousedown', (ev) => {
-        if (ev.button === 0 && !state.app.AppState.activeTool) {
-          vp.classList.add('desk-panning');
-        }
+        if (ev.button === 0 && !state.app.AppState.activeTool) vp.classList.add('desk-panning');
       });
-      window.addEventListener('mouseup', () => {
-        vp.classList.remove('desk-panning');
-      });
+      window.addEventListener('mouseup', () => vp.classList.remove('desk-panning'));
     }
   }
 
   function isEditableTarget(el) {
     if (!el || !(el instanceof Element)) return false;
     const tag = el.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-    if (el.isContentEditable) return true;
-    return false;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
   }
 
   function isAnyBlockingModalOpen() {
@@ -1130,6 +1855,10 @@
   }
 
   function handleEscapeKey() {
+    if (state.quickMenuOpen) {
+      setQuickMenuOpen(false);
+      return;
+    }
     const {
       AppState,
       UIController,
@@ -1145,7 +1874,7 @@
 
     const isOpen = (id) => {
       const el = document.getElementById(id);
-      return !!(el && (el.classList.contains('open') || el.classList.contains('visible') || el.classList.contains('active')));
+      return Boolean(el && (el.classList.contains('open') || el.classList.contains('visible') || el.classList.contains('active')));
     };
 
     if (isOpen('colorPaletteBackdrop') && UIController.closeColorPalette) { UIController.closeColorPalette(); return; }
@@ -1155,10 +1884,7 @@
       } else {
         const cancelBtn = document.getElementById('textAnnotCancelBtn');
         if (cancelBtn) cancelBtn.click();
-        else {
-          const el = document.getElementById('textAnnotModalBackdrop');
-          if (el) el.classList.remove('open');
-        }
+        else document.getElementById('textAnnotModalBackdrop')?.classList.remove('open');
       }
       return;
     }
@@ -1293,6 +2019,25 @@
     });
   }
 
+  function watchDprChanges() {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const bind = () => {
+      if (state.dprMediaQuery && state.dprMediaQuery.removeEventListener) {
+        state.dprMediaQuery.removeEventListener('change', onChange);
+      }
+      const dpr = window.devicePixelRatio || 1;
+      const mq = window.matchMedia(`(resolution: ${dpr}dppx)`);
+      state.dprMediaQuery = mq;
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+    };
+    const onChange = () => {
+      requestCanvasResize();
+      if (state.quickMenuOpen) syncQuickMenuDiagnostics();
+      bind();
+    };
+    bind();
+  }
+
   function bindObserversAndPwa() {
     window.addEventListener('beforeinstallprompt', (ev) => {
       ev.preventDefault();
@@ -1318,13 +2063,38 @@
 
     window.addEventListener('online', () => scheduleSync());
     window.addEventListener('offline', () => scheduleSync());
-    window.addEventListener('resize', () => requestCanvasResize(), { passive: true });
+    window.addEventListener('resize', () => {
+      updateResponsiveClasses();
+      requestCanvasResize();
+    }, { passive: true });
+
+    if (typeof window !== 'undefined' && window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        updateResponsiveClasses();
+        requestCanvasResize();
+      }, { passive: true });
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      try {
+        state.resizeObserver = new ResizeObserver(() => {
+          updateResponsiveClasses();
+          requestCanvasResize();
+        });
+        state.resizeObserver.observe(document.documentElement);
+      } catch (err) {
+        console.warn('[FxFineDesktopWeb] ResizeObserver unavailable:', err && err.message ? err.message : err);
+      }
+    }
+
+    watchDprChanges();
 
     if (typeof MutationObserver !== 'undefined') {
       const appRoot = state.els.appRoot;
       if (appRoot) {
         new MutationObserver(() => {
           state.sigs.bottom = '';
+          updateResponsiveClasses();
           scheduleSync();
           requestCanvasResize();
         }).observe(appRoot, { attributes: true, attributeFilter: ['class'] });
@@ -1335,6 +2105,7 @@
       }
       new MutationObserver(() => {
         state.sigs.bottom = '';
+        syncQuickMenuThemeLabel();
         scheduleSync();
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
@@ -1343,38 +2114,22 @@
   function syncTopbar() {
     const { AppState, SubscriptionEngine, HeatmapEngine } = state.app;
     const e = state.els;
-    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const syncStatus = AppState.auth?.syncStatus || 'idle';
-    const isAdmin = !!SubscriptionEngine?.isAdmin?.();
-    const hasPro = !!SubscriptionEngine?.hasPremiumAccess?.();
+    const isAdmin = Boolean(SubscriptionEngine?.isAdmin?.());
+    const hasPro = Boolean(SubscriptionEngine?.hasPremiumAccess?.());
     const accessType = SubscriptionEngine?.getAccessType ? SubscriptionEngine.getAccessType() : 'none';
     const pending = (!hasPro && !isAdmin && SubscriptionEngine?.getLatestPendingRequestForUser)
-      ? !!SubscriptionEngine.getLatestPendingRequestForUser()
+      ? Boolean(SubscriptionEngine.getLatestPendingRequestForUser())
       : false;
-    const hmOpen = !!HeatmapEngine?.isOpen;
+    const hmOpen = Boolean(HeatmapEngine?.isOpen);
     const userName = String(AppState.auth?.name || AppState.auth?.email || 'Account').trim();
-    const sig = `${offline}|${syncStatus}|${isAdmin}|${hasPro}|${accessType}|${pending}|${hmOpen}|${userName}`;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const syncStatus = AppState.auth?.syncStatus || 'idle';
+    const sig = `${isAdmin}|${hasPro}|${accessType}|${pending}|${hmOpen}|${userName}|${offline}|${syncStatus}`;
     if (sig === state.sigs.topbar) return;
     state.sigs.topbar = sig;
 
-    if (e.platformPill && e.platformText) {
-      e.platformPill.classList.toggle('offline', offline);
-      e.platformPill.classList.toggle('local-only', !offline && syncStatus === 'local_only');
-      if (offline) {
-        e.platformText.textContent = 'WEB · OFFLINE';
-        e.platformPill.title = 'Offline — changes saved in local browser Web storage';
-      } else if (syncStatus === 'local_only') {
-        e.platformText.textContent = 'WEB · LOCAL';
-        e.platformPill.title = AppState.auth?.lastSyncError || 'Run supabase/schema.sql to enable isolated Web cloud sync';
-      } else {
-        e.platformText.textContent = 'WEB';
-        e.platformPill.title = 'Connected to shared Supabase backend · Isolated Web workspace';
-      }
-    }
-
-    if (e.heatmapBtn) {
-      e.heatmapBtn.classList.toggle('active', hmOpen);
-    }
+    if (e.heatmapBtn) e.heatmapBtn.classList.toggle('active', hmOpen);
+    if (e.qmHeatmapLabel) e.qmHeatmapLabel.textContent = hmOpen ? 'Close Liquidity Heatmap' : 'Open Liquidity Heatmap';
 
     if (e.premiumBtn && e.premiumLabel) {
       e.premiumBtn.classList.toggle('is-active-pro', hasPro && !isAdmin);
@@ -1388,6 +2143,8 @@
       e.accountAvatar.textContent = (userName[0] || 'T').toUpperCase();
       e.accountName.textContent = userName;
     }
+
+    if (state.quickMenuOpen) syncQuickMenuDiagnostics();
   }
 
   function syncReplay() {
@@ -1395,18 +2152,24 @@
     const rpl = AppState.replay;
     const e = state.els;
     const total = Array.isArray(AppState.fullCandles) ? AppState.fullCandles.length : 0;
-    const cur = rpl.awaitingCut ? ((rpl.hoverCutIdx || 0) + 1) : ((rpl.cutoffIdx || 0) + 1);
+    const cur = total === 0
+      ? 0
+      : rpl.awaitingCut
+        ? ((rpl.hoverCutIdx || 0) + 1)
+        : rpl.active
+          ? ((rpl.cutoffIdx || 0) + 1)
+          : total;
     const sig = `${rpl.active}|${rpl.awaitingCut}|${rpl.playing}|${rpl.speed}|${cur}|${total}`;
     if (sig === state.sigs.replay) return;
     state.sigs.replay = sig;
 
-    if (e.replayCluster) e.replayCluster.classList.toggle('active', !!rpl.active);
-    if (e.rplToggleBtn) e.rplToggleBtn.classList.toggle('active', !!rpl.active);
-    if (e.rplCutBtn) e.rplCutBtn.classList.toggle('active', !!rpl.awaitingCut);
+    if (e.replayCluster) e.replayCluster.classList.toggle('active', Boolean(rpl.active));
+    if (e.rplToggleBtn) e.rplToggleBtn.classList.toggle('active', Boolean(rpl.active));
+    if (e.rplCutBtn) e.rplCutBtn.classList.toggle('active', Boolean(rpl.awaitingCut));
     if (e.rplConfirmCutBtn) e.rplConfirmCutBtn.style.display = rpl.awaitingCut ? 'inline-flex' : 'none';
     if (e.rplPlayBtn) {
       e.rplPlayBtn.innerHTML = rpl.playing ? ICONS.pause : ICONS.play;
-      e.rplPlayBtn.classList.toggle('primary', !!rpl.playing);
+      e.rplPlayBtn.classList.toggle('primary', Boolean(rpl.playing));
       e.rplPlayBtn.title = rpl.playing ? 'Pause replay (Space)' : 'Play replay (Space)';
     }
     if (e.rplSpeedBtn) e.rplSpeedBtn.textContent = `${rpl.speed}x`;
@@ -1417,26 +2180,24 @@
     const { AppState } = state.app;
     const rail = state.els.rail;
     if (!rail) return;
-    const sig = `${AppState.activeTool || ''}|${!!AppState.crosshairMode}|${!!AppState.settings.magnetMode}|${!!AppState.settings.drawingsHidden}|${!!AppState.settings.drawingsLocked}`;
+    const sig = `${AppState.activeTool || ''}|${Boolean(AppState.crosshairMode)}|${Boolean(AppState.settings.magnetMode)}|${Boolean(AppState.settings.drawingsHidden)}|${Boolean(AppState.settings.drawingsLocked)}`;
     if (sig === state.sigs.rail) return;
     state.sigs.rail = sig;
 
     rail.querySelectorAll('[data-rail-tool]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.railTool === AppState.activeTool);
     });
-    const xh = rail.querySelector('[data-rail-action="crosshair"]');
-    if (xh) xh.classList.toggle('active', !!AppState.crosshairMode);
-    const mag = rail.querySelector('[data-rail-action="magnet"]');
-    if (mag) mag.classList.toggle('active', !!AppState.settings.magnetMode);
+    rail.querySelector('[data-rail-action="crosshair"]')?.classList.toggle('active', Boolean(AppState.crosshairMode));
+    rail.querySelector('[data-rail-action="magnet"]')?.classList.toggle('active', Boolean(AppState.settings.magnetMode));
     const hideBtn = rail.querySelector('[data-rail-action="hideDrawings"]');
     if (hideBtn) {
-      hideBtn.classList.toggle('warn-active', !!AppState.settings.drawingsHidden);
+      hideBtn.classList.toggle('warn-active', Boolean(AppState.settings.drawingsHidden));
       hideBtn.innerHTML = AppState.settings.drawingsHidden ? ICONS.eyeOff : ICONS.eye;
       hideBtn.dataset.tip = AppState.settings.drawingsHidden ? 'Show All Drawings' : 'Hide All Drawings';
     }
     const lockBtn = rail.querySelector('[data-rail-action="lockDrawings"]');
     if (lockBtn) {
-      lockBtn.classList.toggle('warn-active', !!AppState.settings.drawingsLocked);
+      lockBtn.classList.toggle('warn-active', Boolean(AppState.settings.drawingsLocked));
       lockBtn.innerHTML = AppState.settings.drawingsLocked ? ICONS.lock : ICONS.unlock;
       lockBtn.dataset.tip = AppState.settings.drawingsLocked ? 'Unlock All Drawings' : 'Lock All Drawings';
     }
@@ -1444,7 +2205,7 @@
 
   function fmtPx(price) {
     if (price === null || price === undefined || !Number.isFinite(Number(price))) return '--';
-    return state.app.CanvasEngine?.formatDisplayPrice
+    return state.app?.CanvasEngine?.formatDisplayPrice
       ? state.app.CanvasEngine.formatDisplayPrice(Number(price))
       : Number(price).toFixed(2);
   }
@@ -1466,6 +2227,14 @@
     const estMargin = (Number.isFinite(px) && px > 0)
       ? TradingEngine.calculateRequiredMargin(effSize, px, TradingEngine.resolveContractSize(px, AppState.symbol), AppState.symbol, lev)
       : 0;
+    const pendingCount = getScopedPendingOrders(false).length;
+
+    const pendBadgeSig = `${pendingCount}|${state.layout.orderMode}`;
+    if (pendBadgeSig !== state.sigs.pendingBadge) {
+      state.sigs.pendingBadge = pendBadgeSig;
+      if (e.pendingMeta) e.pendingMeta.textContent = `${pendingCount} active`;
+      if (e.tabCountPend) e.tabCountPend.textContent = String(pendingCount);
+    }
 
     const riskSig = [
       AppState.symbol,
@@ -1476,6 +2245,7 @@
       Number.isFinite(px) ? px.toFixed(6) : 'na',
       estMargin.toFixed(2),
       metrics.freeMargin.toFixed(2),
+      metrics.balance.toFixed(2),
       activePrev ? `${activePrev.slPrice}|${activePrev.tpPrice}|${activePrev.rr.toFixed(2)}|${activePrev.invalidReason}` : 'none'
     ].join('|');
 
@@ -1505,10 +2275,7 @@
         }
         e.levSelect.value = valStr;
       }
-      if (e.levInput && document.activeElement !== e.levInput) {
-        e.levInput.value = String(lev);
-      }
-
+      if (e.levInput && document.activeElement !== e.levInput) e.levInput.value = String(lev);
       if (e.estMarginVal) e.estMarginVal.textContent = TradingEngine.formatCurrency(estMargin);
       if (e.freeMarginVal) e.freeMarginVal.textContent = TradingEngine.formatCurrency(metrics.freeMargin);
 
@@ -1529,12 +2296,13 @@
             <span class="desk-num" style="color:#F87171;">S: SL ${fmtPx(shortPrev.slPrice)} / TP ${fmtPx(shortPrev.tpPrice)}</span>
           `;
         } else {
-          e.dualPreviewRow.innerHTML = `<span class="desk-num" style="color:var(--desk-text-dim);">Load CSV for live risk preview</span>`;
+          e.dualPreviewRow.innerHTML = '<span class="desk-num" style="color:var(--desk-text-dim);">Load CSV for live risk preview</span>';
         }
       }
+
+      if (state.layout.orderMode === 'risk') computeRiskCalc();
     }
 
-    // Open positions compact list
     const openPos = AppState.trading.openPositions || [];
     const posSig = openPos.map((p) => {
       const st = TradingEngine.getPositionStats(p, bar);
@@ -1601,7 +2369,7 @@
       </div>
     `;
     if (!openPos.length) {
-      return `${toolbar}<div class="desk-empty-note">No active positions. Use the right Order &amp; Risk dock to place a BUY or SELL market order.</div>`;
+      return `${toolbar}<div class="desk-empty-note">No active positions. Use the right Order &amp; Risk dock to place a BUY or SELL order.</div>`;
     }
     const rows = openPos.map((p) => {
       const st = TradingEngine.getPositionStats(p, bar);
@@ -1645,6 +2413,52 @@
     `;
   }
 
+  function renderBottomPending() {
+    const orders = getScopedPendingOrders(false);
+    const toolbar = `
+      <div class="desk-pane-toolbar">
+        <div class="desk-pane-summary">
+          <span>Pending Orders: <strong>${orders.length}</strong></span>
+          <span style="color:var(--desk-text-dim);font-size:10.5px;">Isolated on Web · triggers automatically on Replay step</span>
+        </div>
+        ${orders.length ? `<button type="button" class="desk-mini-btn close" data-desk-cancel-all-pend style="margin-left:0;">Cancel All (${orders.length})</button>` : ''}
+      </div>
+    `;
+    if (!orders.length) {
+      return `${toolbar}<div class="desk-empty-note">No pending Limit/Stop orders queued. Switch the right dock to Pending to stage one.</div>`;
+    }
+    const rows = orders.map((o) => {
+      const meta = PENDING_TYPES[o.type] || { label: o.type, side: 'long' };
+      const isLong = meta.side === 'long';
+      return `
+        <tr>
+          <td><strong>${esc(o.symbol)}</strong></td>
+          <td><span class="desk-side-tag ${isLong ? 'long' : 'short'}">${esc(meta.label)}</span></td>
+          <td class="num">${Number(o.lots).toFixed(2)}</td>
+          <td class="num">${fmtPx(o.triggerPrice)}</td>
+          <td class="num">${o.slPrice !== null ? fmtPx(o.slPrice) : '--'}</td>
+          <td class="num">${o.tpPrice !== null ? fmtPx(o.tpPrice) : '--'}</td>
+          <td class="num" style="color:var(--desk-text-muted);">${esc(formatUtcShort(Math.floor((o.createdAt || Date.now()) / 1000)))}</td>
+          <td class="num"><button type="button" class="desk-mini-btn close" data-desk-cancel-pend="${esc(o.id)}" style="margin-left:0;">Cancel</button></td>
+        </tr>
+      `;
+    }).join('');
+    return `
+      ${toolbar}
+      <div class="desk-table-wrap">
+        <table class="desk-table">
+          <thead>
+            <tr>
+              <th>Symbol</th><th>Type</th><th class="num">Lots</th><th class="num">Trigger</th>
+              <th class="num">SL</th><th class="num">TP</th><th class="num">Placed UTC</th><th class="num">Action</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
   function renderBottomHistory(visibleHist) {
     const { TradingEngine, AppState } = state.app;
     const wins = visibleHist.filter((tr) => Number(tr.pnl) > 0).length;
@@ -1659,8 +2473,8 @@
           <span style="color:var(--desk-text-dim);font-size:10.5px;">0.00 breakeven excluded</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          ${visibleHist.length ? `<button type="button" class="desk-mini-btn" data-desk-export-quant>Export Quant CSV</button>` : ''}
-          ${visibleHist.length ? `<button type="button" class="desk-mini-btn close" data-desk-clear-history style="margin-left:0;">Clear History</button>` : ''}
+          ${visibleHist.length ? '<button type="button" class="desk-mini-btn" data-desk-export-quant>Export Quant CSV</button>' : ''}
+          ${visibleHist.length ? '<button type="button" class="desk-mini-btn close" data-desk-clear-history style="margin-left:0;">Clear History</button>' : ''}
         </div>
       </div>
     `;
@@ -1767,7 +2581,7 @@
       <div class="desk-ds-grid">
         <div class="desk-card" style="gap:10px;">
           <div class="desk-card-head">
-            <span class="desk-card-label">Active Dataset (Web)</span>
+            <span class="desk-card-label">Active Dataset</span>
             <span class="desk-card-meta">${esc(CSVEngine.formatIntervalLabel(AppState.sourceIntervalSec || 60))} base</span>
           </div>
           <div class="desk-ds-meta-list">
@@ -1784,7 +2598,7 @@
         </div>
         <div class="desk-card">
           <div class="desk-card-head">
-            <span class="desk-card-label">Saved Web CSV Workspaces</span>
+            <span class="desk-card-label">Saved Workspaces</span>
             <span class="desk-card-meta">${saved.length} saved</span>
           </div>
           <div class="desk-ds-saved-list">${savedRows}</div>
@@ -1797,14 +2611,16 @@
     const { AppState, TradingEngine, UIController } = state.app;
     const e = state.els;
     const openPos = AppState.trading.openPositions || [];
+    const pendOrders = getScopedPendingOrders(false);
     const visibleHist = (AppState.trading.history || []).filter((tr) => tr && !TradingEngine.isZeroPnl(tr.pnl));
     const dsCount = Object.keys(AppState.datasetsById || {}).length;
     const tab = state.layout.bottomTab;
 
-    const tabSig = `${tab}|${openPos.length}|${visibleHist.length}|${dsCount}`;
+    const tabSig = `${tab}|${openPos.length}|${pendOrders.length}|${visibleHist.length}|${dsCount}`;
     if (tabSig !== state.sigs.tabs) {
       state.sigs.tabs = tabSig;
       if (e.tabCountPos) e.tabCountPos.textContent = String(openPos.length);
+      if (e.tabCountPend) e.tabCountPend.textContent = String(pendOrders.length);
       if (e.tabCountHist) e.tabCountHist.textContent = String(visibleHist.length);
       if (e.tabCountDs) e.tabCountDs.textContent = String(dsCount);
       e.bottomDock.querySelectorAll('[data-desk-tab]').forEach((btn) => {
@@ -1827,6 +2643,8 @@
         const st = TradingEngine.getPositionStats(p, bar);
         return `${p.id}|${p.slPrice}|${p.tpPrice}|${Number(st.floatingPnL || 0).toFixed(2)}`;
       }).join(';');
+    } else if (tab === 'pending') {
+      bodySig = `pend|${pendOrders.map((o) => `${o.id}|${o.triggerPrice}|${o.lots}|${o.slPrice}|${o.tpPrice}`).join(';')}`;
     } else if (tab === 'history') {
       const top = visibleHist[0];
       bodySig = `hist|${visibleHist.length}|${top ? `${top.id}|${top.pnl}|${top.exitTime}` : 'empty'}`;
@@ -1842,6 +2660,8 @@
 
     if (tab === 'positions') {
       e.bottomBody.innerHTML = renderBottomPositions(openPos, bar, metrics);
+    } else if (tab === 'pending') {
+      e.bottomBody.innerHTML = renderBottomPending();
     } else if (tab === 'history') {
       e.bottomBody.innerHTML = renderBottomHistory(visibleHist);
     } else if (tab === 'stats') {
@@ -1867,6 +2687,65 @@
     } else {
       e.bottomBody.innerHTML = renderBottomDataset();
     }
+  }
+
+  function onBarRevealed(bar) {
+    if (!state.initialized || !state.app || !bar) return;
+    const high = Number(bar.high);
+    const low = Number(bar.low);
+    const close = Number(bar.close);
+    if (!Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close)) return;
+
+    const email = activeEmail();
+    const sym = String(state.app.AppState?.symbol || '').trim().toUpperCase();
+    const remaining = [];
+    const triggered = [];
+
+    for (const order of state.pendingOrders) {
+      if ((order.accountEmail || 'guest') !== email || String(order.symbol || '').trim().toUpperCase() !== sym) {
+        remaining.push(order);
+        continue;
+      }
+      const trig = Number(order.triggerPrice);
+      const hit = (order.type === 'buy_limit' && low <= trig) ||
+        (order.type === 'sell_limit' && high >= trig) ||
+        (order.type === 'buy_stop' && high >= trig) ||
+        (order.type === 'sell_stop' && low <= trig);
+      if (hit) triggered.push(order);
+      else remaining.push(order);
+    }
+
+    if (!triggered.length) return;
+    state.pendingOrders = remaining;
+    savePendingOrders();
+
+    const { TradingEngine, AppState, UIController } = state.app;
+    const prevSize = AppState.trading.ticket.size;
+
+    for (const order of triggered) {
+      const meta = PENDING_TYPES[order.type] || { label: order.type, side: order.side };
+      try {
+        AppState.trading.ticket.size = order.lots;
+        const slArg = (order.slPrice !== null && Number.isFinite(Number(order.slPrice))) ? Number(order.slPrice) : null;
+        const tpArg = (order.tpPrice !== null && Number.isFinite(Number(order.tpPrice))) ? Number(order.tpPrice) : null;
+        const validSl = slArg !== null && ((order.side === 'long' && slArg < close) || (order.side === 'short' && slArg > close)) ? slArg : null;
+        const validTp = tpArg !== null && ((order.side === 'long' && tpArg > close) || (order.side === 'short' && tpArg < close)) ? tpArg : null;
+        const executed = TradingEngine.executeOrder(order.side, validSl, validTp);
+        if (executed) {
+          UIController.showToast(`${meta.label} filled @ ${fmtPx(close)} (${Number(order.lots).toFixed(2)} lots)`, 2600, 'success');
+        } else {
+          UIController.showToast(`${meta.label} triggered but could not execute (check margin)`, 2800);
+        }
+      } catch (err) {
+        console.warn('[FxFineDesktopWeb] Pending order execution warning:', err && err.message ? err.message : err);
+      }
+    }
+
+    AppState.trading.ticket.size = prevSize;
+    TradingEngine.syncUI?.();
+    state.sigs.bottom = '';
+    state.sigs.pendingBadge = '';
+    scheduleSync();
   }
 
   function performSync() {
@@ -1910,7 +2789,7 @@
   }
 
   function setBottomTab(tab) {
-    if (!['positions', 'history', 'stats', 'dataset'].includes(tab)) return;
+    if (!VALID_TABS.includes(tab)) return;
     state.layout.bottomTab = tab;
     state.sigs.bottom = '';
     saveLayout();
@@ -1922,23 +2801,21 @@
     state.app = app;
     document.documentElement.classList.add('desktop-web');
     loadLayout();
+    loadPendingOrders();
 
     if (!buildShell()) return;
 
-    // Reset cached DOM nodes inside TradingEngine after relocating MT5 ticket and account strip
-    if (app.TradingEngine) {
-      app.TradingEngine._domCache = null;
-    }
-
-    // Keep live pre-entry SL/TP overlay active on desktop when chartPreviewEnabled is on
-    if (app.AppState) {
-      app.AppState.mt5QuickTradeActive = true;
-    }
+    if (app.TradingEngine) app.TradingEngine._domCache = null;
+    if (app.AppState) app.AppState.mt5QuickTradeActive = true;
 
     state.initialized = true;
+    applyMotionMode();
     applyLayoutVars();
+    updateResponsiveClasses();
+    syncOrderModeUI();
+    syncOneClickUI();
     bindTopbarEvents();
-    bindRailEvents();
+    bindRailAndQuickMenuEvents();
     bindRightDockEvents();
     bindBottomDockEvents();
     bindResizers();
@@ -1946,9 +2823,9 @@
     bindKeyboardShortcuts();
     bindObserversAndPwa();
 
-    if (app.TradingEngine?.syncUI) app.TradingEngine.syncUI();
-    if (app.UIController?.updateTimeframeAvailability) app.UIController.updateTimeframeAvailability();
-    if (app.ReplayEngine?.syncUI) app.ReplayEngine.syncUI();
+    app.TradingEngine?.syncUI?.();
+    app.UIController?.updateTimeframeAvailability?.();
+    app.ReplayEngine?.syncUI?.();
 
     performSync();
     requestCanvasResize();
@@ -1959,6 +2836,7 @@
     scheduleSync,
     toggleRightDock,
     toggleBottomDock,
-    setBottomTab
+    setBottomTab,
+    onBarRevealed
   };
 })();
